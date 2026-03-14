@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# Configuration file TEMPLATE for CheckAccountPlanV2
+# Copy this file to "config.properties" and edit the values below.
+# config.properties is gitignored — your local settings will not be committed.
+# ---------------------------------------------------------------------------
+
+[opportunities]
+# Directory containing the source opportunity Excel files
+OPPORTUNITIES_SOURCE_DIR = DATA/sources.meddpicc
+# Directory where opportunity reports are generated
+OPPORTUNITIES_REPORT_DIR = DATA/reports.meddpicc
+# Main Salesforce opportunity export file
+OPPORTUNITIES_EXCEL_FILE = dummy_opportunity_load.xlsx
+# Close Plan Events export file
+OPPORTUNITIES_CLOSE_PLANS = dummy_close_plan_events.xlsx
+# Opportunity-to-Account mapping export file
+SOURCE_OPPORTUNITY_ACCOUNTS = dummy_opp_to_account_mapping.xlsx
+# Output CSV with parsed opportunity list
+PARSED_OPPORTUNITY_CSV_DUMP = OpportunityParsedList.csv
+# Output CSV with metrics appended
+LISTWITHMETRICFILENAME = OpportunityListWithMetrics.csv
+# Output CSV for opportunities with AI processing errors
+OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
+
+[accountplan]
+# Directory containing the source account plan Excel files
+ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans
+# Directory where account plan reports are generated
+ACCOUNT_PLAN_REPORT_DIR = DATA/reports.accountplans
+# Strategic Priorities export file
+SOURCE_STRATEGIC_PRIORITIES = dummy_strategic_priorities.xlsx
+# Relationship Map export file
+SOURCE_RELATIONSHIP_MAP = dummy_relationship_map.xlsx
+# Actions export file
+SOURCE_ACTIONS = dummy_actions.xlsx
+# Initiatives export file
+SOURCE_INITIATIVES = dummy_initiatives.xlsx
+# Partners export file
+SOURCE_PARTNERS = dummy_partners.xlsx
+# Output CSV with parsed account list
+PARSED_ACCOUNT_CSV_DUMP = AccountList.csv
+# Output CSV with metrics appended
+ACCOUNTLISTWITHMETRICFILENAME = AccountListWithMetrics.csv
+# Output CSV for accounts with AI processing errors
+ACCOUNT_WITHAIERRORS_FILEPATH = AccountWithAIERRORS.csv
+# Use Cases export file
+SOURCE_USE_CASES = dummy_use_cases.xlsx
+
+[branding]
+# Primary logo file (displayed in PDF reports)
+LOGO1 = DATA/dummy_logo1.jpg
+# Secondary logo file (displayed in PDF reports)
+LOGO2 = DATA/dummy_logo2.png

@@ -1,0 +1,61 @@
+sequenceDiagram
+    participant User as CLI / User
+    participant Main as checkAccountPlanV2.py (main)
+    participant Parser as Excel parsers (pandas)
+    participant Accounts as Account objects (accounts_dict)
+    participant FS as Filesystem (JSON / CSV / PDF)
+    participant JsonUtils as json_utils (fix/validate/embed)
+    participant RomUtil as rom_util (token counting)
+    participant Conversation as AIConversation
+    participant AIModel as AIModelAzure5/4o
+    participant Report as AccountPlanReport (PDF)
+    participant CSV as CSV writer
+
+    User->>Main: run script / args
+    Main->>Parser: parse_strategic_priorities(), parse_actions(), parse_initiatives(), parse_partners(), parse_relationship_map(), parse_use_cases()
+    Parser-->>Accounts: populate accounts_dict
+
+    loop each account in accounts_dict
+        Main->>Main: apply OPPORTUNITY_FILTER (membership)
+        alt already has TotalJson
+            Main->>FS: read TotalJson
+            Main->>RomUtil: num_tokens_from_string(final_json, model)
+            RomUtil-->>Main: estimated tokens
+        else no TotalJson
+            Main->>Main: is_empty_account?
+            alt is empty account
+                Main->>JsonUtils: get_empty_account_json()
+                Main->>FS: write TotalJson (empty)
+            else non-empty (needs AI)
+                Main->>Main: build final_message_to_AI (clean/metrics)
+                Main->>Conversation: new(system_prompt_v5)
+                Main->>Conversation: add_message(original_data + metrics)
+                Conversation-->>Main: conversation payload
+                Main->>AIModel: get_answer_from_messages(payload)   %% STOP at AI class
+                AIModel-->>Main: ai_response (JSON-like string)
+                Main->>JsonUtils: fix_json_if_wrong(ai_response)
+                Main->>JsonUtils: is_valid_json(current_json)
+                alt valid JSON
+                    Main->>JsonUtils: embed_metrics_in_account_plan_json_string(...)
+                    Main->>FS: write TotalJson
+                    Main->>RomUtil: num_tokens_from_string(final_json, model)
+                else invalid JSON
+                    Main->>Main: log AI error / skip account
+                end
+            end
+        end
+
+        Main->>CSV: add_line_from_json_to_csv_file(...)
+        CSV-->>FS: append CSV line
+
+        alt PDF not exists
+            Main->>Report: new(AccountPlanReport(...))
+            Report->>FS: generate and write PDF
+        else PDF exists
+            FS-->>Main: skip generation
+        end
+
+    end
+
+    Main-->>User: print summary (tokens, cost, files)
+    

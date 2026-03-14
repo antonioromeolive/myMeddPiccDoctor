@@ -1,0 +1,38 @@
+#File aggiornato il 01/12/2025 alle 16:51 da Antonio Romeo
+# Ignora tutto in .vscode
+.vscode/*
+# Includi solo il task di sincronizzazione e le configurazioni di debug
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/settings.json
+.claude/*
+#chats are not synced
+reports/*
+samples/*
+sources/*
+sources.accountplans/*
+reports.accountplans/*
+sources.meddpicc/*
+reports.meddpicc/*
+data/report.opportunities/*  
+data/report.accountplans/*
+*legacy_config*.*
+data/report.accountplans/*
+data/report.opportunities/*
+
+__pycache__/*
+dist/*
+build/*
+
+deprecated/*
+.vs/*
+*.properties
+
+*.log
+samples/*
+.trunk/*
+company_logo.png
+solution_consulting.png
+debug.log
+PERSONAL.properties
+

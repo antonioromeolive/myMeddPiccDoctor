@@ -1,0 +1,743 @@
+# ---------------------------------------------------------------------------
+# MIT License - Copyright (c) 2026 Antonio Romeo
+# Authors:  Antonio Romeo, Thomas Lepatre
+# Version: 1.0
+# Date:    2026-03-14
+# ---------------------------------------------------------------------------
+PROGRAM_NAME = "checkOpportunities.py"
+PROGRAM_VERSION = "1.0"
+PROGRAM_AUTHOR  = "Antonio Romeo"
+#script to go trough a list of opportunities and check the status of MEDDPICC FIELDS
+import os
+import getopt
+import sys
+import sys
+if sys.platform == "win32":
+    import msvcrt
+import time
+
+#import re
+from pathlib import Path
+#import pandas as pd
+
+import json
+import rom_const as rc
+import rom_util as ru
+from decimal import Decimal, InvalidOperation
+from rom_printing_utils import printColor, printPropertyValue, debugLog, printColorSameLine
+from AIConversation import AIConversation
+from AIModelAzure5 import AIModelAzure5
+from AIModelAzure51 import AIModelAzure51
+from AIModelAzure52 import AIModelAzure52
+from AIModelAzure54 import AIModelAzure54
+from AIModelAzure4o import AIModelAzure4o
+
+from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
+from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa
+from file_utils import clean_filename_simple, write_to_csv, read_and_clean_excel, get_qualified_filename
+
+from data_utils import null_data_cleaner, get_empty_json
+from opportunity_classes import Opportunity, CloseEvent
+from opportunity_report import MEDDPICCReport
+from manual_metrics import (
+    get_opportunity_metrics_rating, 
+    get_opportunity_3why_rating, 
+    get_opportunity_champion_rating, 
+    get_opportunity_compelling_event_rating, 
+    get_opportunity_procurement_process_rating,
+    get_opportunity_decision_process_rating, 
+    get_opportunity_decision_criteria_rating, 
+    get_opportunity_identify_pain_rating, 
+    get_opportunity_economic_buyer_rating
+    )
+
+from rom_timer import start_timer, stop_timer, print_summary_timer
+
+###########################################################
+###     GLOBAL VARIABLES                                ###
+###########################################################
+
+SOURCE_DIR:str    = rc.OPPORTUNITIES_SOURCE_DIR
+REPORT_DIR:str    = rc.OPPORTUNITIES_REPORT_DIR
+USE_AI_VERSION:str = "AIModelAzure4o"
+
+os.makedirs(REPORT_DIR, exist_ok=True)
+
+from checkOpportunities_PROMPT import system_prompt_v1, system_prompt_v2, system_prompt_v3, system_prompt_v4
+#change this t select the actual used prompt. the v1 is the "production" prompt, the others are variations for testing and comparison
+current_system_prompt: str = system_prompt_v1
+
+# Dictionary to store accounts
+opportunity_dict = {}
+
+def check_quit():
+    """Check if 'q' key was pressed. Only works on Windows; returns False on other platforms."""
+    if sys.platform != "win32":
+        return False
+    if msvcrt.kbhit():
+        key = msvcrt.getch()
+        if key in [b'q', b'Q']:
+            return True
+    return False
+
+def update_opportunity(opportunity_code: str, account_name:str, account_code:str)->None:
+    """
+    Update an existing opportunity. DO NOTHING if the opp does not exist
+    """
+    if opportunity_code in opportunity_dict:
+        #update the account data of the opportunity
+        opportunity_dict[opportunity_code].set_account_code(account_code)
+        opportunity_dict[opportunity_code].set_account_name(account_name)
+    else:
+        #the opportunity does not exist, add it to the dictionary
+        printColor(f"Opportunity {opportunity_code} NOT FOUND. Skipping update", "red")
+    
+def add_opportunity(opportunity_code: str, opportunity:Opportunity) -> None:
+    """
+    Add an opportunity to the global dictionary. Do nothing if the opp exists
+    """
+    if opportunity_code in opportunity_dict:
+        printColor(f"Opportunity {opportunity_code} ALREADY IN. Skipping ADD", "red")
+        #update the account data of the opportunity
+        #opportunity_dict[opportunity_code].set_account_code(opportunity.account_code)
+        #opportunity_dict[opportunity_code].set_account_name(opportunity.account_name)
+
+    else:
+        #the opportunity does not exist, add it to the dictionary
+        opportunity_dict[opportunity_code] = opportunity
+
+def add_close_event(opportunity_name:str, opportunity_code: str, close_event:CloseEvent) -> None:
+    if opportunity_code in opportunity_dict:
+        # opportunity exists, add the close event
+        opportunity_dict[opportunity_code].add_close_event(close_event)
+    else:
+        # opportunity does not exist, create it and add the close event - DISCARD
+        printColor(f"Opportunity {opportunity_code} NOT FOUND. CLOSE PLAN discarded", "red")
+        """
+        new_opp = Opportunity(opportunity_name, opportunity_code)
+        new_opp.add_close_event(close_event)
+        opportunity_dict[opportunity_code] = new_opp
+        """
+
+def dump_opportunities(filename:str = rc.PARSED_OPPORTUNITY_CSV_DUMP) -> None:
+    """Dump all found opportunities to a CSV file."""
+    printColor("Writing opportunities dump file...", "yellow")
+    dump_csv_filename:str  = filename
+    cleaned_dump_csv_filename:str = clean_filename_simple(dump_csv_filename)
+    fully_qualified_dump_csv_filename:str = os.path.join(REPORT_DIR, cleaned_dump_csv_filename)
+
+    with open(fully_qualified_dump_csv_filename, "w", encoding="utf-8") as f:
+        f.write("Opportunity Code, Opportunity Name, Account Name, Account Code\n")
+        for l_opp_code, the_opp in opportunity_dict.items():
+            f.write(f"{l_opp_code},{the_opp.opportunity_name}, {the_opp.account_name}, {the_opp.account_code}\n")
+    printColor(f"Wrote opportunities dump file: {fully_qualified_dump_csv_filename}", "green")
+
+SOURCE_OPPORTUNITIES:str = rc.OPPORTUNITIES_EXCEL_FILE
+def parse_opportunities() -> None:
+    """ The excel containing OPPORTUNITIES. Expected format in comments below
+    """
+
+    filepath:str = os.path.join(SOURCE_DIR, SOURCE_OPPORTUNITIES)
+    printColor("Extracting OPPORTUNITIES from file.................: " + filepath, "yellow")
+    #read the csv file
+    #df = pd.read_excel(filepath)
+
+    df = read_and_clean_excel(filepath)
+
+    #get the number of rows and columns
+    num_of_rows = df.shape[0]
+    num_of_columns = df.shape[1]
+    printColor(f"Found {num_of_rows-1} lines and {num_of_columns}", "green")
+
+    #read the header row in a key map
+    header_row = df.iloc[0]
+    #header_map = {col: i for i, col in enumerate(header_row)}
+    header_map = {col: i for i, col in enumerate(df.columns)}
+
+    printColor("Opportunity headers:", "yellow")
+    for key in header_map:
+        printColor(key, "blue")
+
+
+    #print the header map
+    printColor(f"Header map: {header_map}", "gray")
+
+    printColor(f"OPPORTUNITIES - PROCESSING {num_of_rows} ROWS", "yellow")
+    #iterate over the rows
+
+    for i in range(num_of_rows):
+
+        current_opp_name:str = df.iloc[i, header_map['Opportunity Name']]
+        current_opp_code:str = df.iloc[i, header_map["Code"]]
+
+        #printColor("REMOVING LAST THREE CHARS of the Opportunity CODE!!!", "red")
+        #current_opp_code = current_opp_code[:-3] 
+
+        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {current_opp_code}-{current_opp_name}", "blue")
+        #I create an strategic priority object from the excel columns
+        #printColor(str(df.iloc[i]), "gray")
+
+        current_opp = Opportunity(current_opp_name, current_opp_code)
+
+        current_opp.set_account_name("N/A")
+        current_opp.set_account_code(df.iloc[i, header_map["AccountId"]])
+        current_opp.set_close_date(df.iloc[i, header_map["CloseDate"]])
+        current_opp.set_stage_name(df.iloc[i, header_map["StageName"]])
+        current_opp.set_metric(df.iloc[i, header_map["People AI - Metric"]])
+        current_opp.set_economic_buyer(df.iloc[i, header_map["People AI - Economic Buyer"]])
+        current_opp.set_decision_criteria(df.iloc[i, header_map["People AI - Decision Criteria"]])
+        current_opp.set_decision_process(df.iloc[i, header_map["People AI - Decision Process"]])
+        current_opp.set_procurement_process(df.iloc[i, header_map["People AI - Procurement Process"]])
+        current_opp.set_identify_pain(df.iloc[i, header_map["People AI - Identify Pain"]])
+        current_opp.set_compelling_event(df.iloc[i, header_map["People AI - Compelling Event"]])
+        current_opp.set_champion(df.iloc[i, header_map["People AI - Champion"]])
+        current_opp.set_next_steps(df.iloc[i, header_map["Next_Steps__c"]])
+        
+        current_opp.set_why_change(df.iloc[i, header_map["Why_Change_c__c"]])
+        current_opp.set_why_us(df.iloc[i, header_map["Why_Us_c__c"]])
+        current_opp.set_why_now(df.iloc[i, header_map["Why_Now_c__c"]])
+
+        add_opportunity(current_opp.opportunity_code, current_opp)
+    #Now I got the list of Opportunities
+    printColor(f"THE END - Found {num_of_rows} PRIORITIES", "green")
+    return
+
+SOURCE_CLOSE_PLAN:str = rc.OPPORTUNITIES_CLOSE_PLANS
+def parse_close_plans() -> None:
+    """ The excel containing close events:
+    Header map: {'Opportunity Name': 0, 'Opportunity ID': 1, 'ID - 18 Digit': 2, 'Account Name: Account Name': 3, 
+    'CP: Event ID': 4, 'Name': 5, 'Start Date': 6, 'Actual Start': 7, 'End Date': 8, 'Actual End': 9, 
+    'Closed On': 10, 'Status': 11, 'Previous Status': 12, 'Days to Close': 13, 'Closed': 14, 'Past Due': 15}
+    """
+    filepath:str = os.path.join(SOURCE_DIR, SOURCE_CLOSE_PLAN)
+    printColor("Extracting CLOSE EVENTS MAPS from file...: " + filepath, "yellow")
+    #read the csv file
+    #df = pd.read_excel(filepath)
+    df = read_and_clean_excel(filepath)
+    #get the number of rows and columns
+    num_of_rows: int = df.shape[0]
+    num_of_columns: int = df.shape[1]
+    printColor(f"Found {num_of_rows-1} lines and {num_of_columns}", "green")
+
+    #read the header row in a key map
+    header_row = df.iloc[0]
+    #header_map = {col: i for i, col in enumerate(header_row)}
+    header_map = {col: i for i, col in enumerate(df.columns)}
+
+    #print the header map
+    printColor(f"Header map: {header_map}", "gray")
+    printColor(f"CLOSE EVENT - PROCESSING {num_of_rows} ROWS", "yellow")
+    close_plan_count:int = 0
+    previous_record_id:str = ""
+    previous_opp_code:str = ""
+    current_record_id:str = ""
+
+    #iterate over the rows
+    for i in range(num_of_rows):
+        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {df.iloc[i, header_map['Opportunity ID']]}", "blue")
+        #I create an initiative object from the excel columns
+        #Opportunity,Account,Account Code,One,Priority,Rank Text,Rank,Strategic Priority,Description,Customer Owner,How We Will Help,# Linked Initiatives,Delete?,GTMP Priority,Display Name
+        """
+        Header map: {'Opportunity Name': 0, 'Opportunity ID': 1, 'ID - 18 Digit': 2, 'Account Name: Account Name': 3, 
+        'CP: Event ID': 4, 'Name': 5, 'Start Date': 6, 'Actual Start': 7, 'End Date': 8, 'Actual End': 9, 
+        'Closed On': 10, 'Status': 11, 'Previous Status': 12, 'Days to Close': 13, 'Closed': 14, 'Past Due': 15}
+        """
+
+        #current_record_id:str = df.iloc[i, header_map["ClosePlan: Record ID"]]
+
+        current_opp_code:str = df.iloc[i, header_map["ID - 18 Digit"]]
+        current_opp_name:str = df.iloc[i, header_map["Opportunity Name"]]
+        
+        #WAS: if current_record_id != previous_record_id:
+        if current_opp_code != previous_opp_code:
+            current_record_id = str(i).zfill(10)
+            close_plan_count+=1
+
+        current_close_event_id:str = df.iloc[i, header_map["CP: Event ID"]]
+        current_close_event_name:str = df.iloc[i, header_map["Name"]]
+
+        close_event = CloseEvent(current_record_id, current_opp_name, current_opp_code, current_close_event_id, current_close_event_name)
+
+        close_event.set_actual_start(df.iloc[i, header_map["Actual Start"]])
+        close_event.set_actual_end(df.iloc[i, header_map["Actual End"]])
+        close_event.set_closed_on(df.iloc[i, header_map["Closed On"]])
+        close_event.set_completed(df.iloc[i, header_map["Closed"]])
+        close_event.set_status(df.iloc[i, header_map["Status"]])
+
+        add_close_event(current_opp_name, current_opp_code, close_event)
+        previous_record_id = current_record_id
+        previous_opp_code  = current_opp_code
+
+    printColor(f"THE END - Found {num_of_rows} Close EVENTS for {close_plan_count} close plans", "green")
+
+    return
+
+SOURCE_OPPORTUNITY_ACCOUNTS:str = rc.SOURCE_OPPORTUNITY_ACCOUNTS
+def parse_opportunity_to_account() -> None:
+    filepath:str = os.path.join(SOURCE_DIR, SOURCE_OPPORTUNITY_ACCOUNTS)
+    printColor("MAPPING OPPORTUNITIES to ACCOUNTs from file.................: " + filepath, "yellow")
+    #read the csv file
+    #df = pd.read_excel(filepath)
+    df = read_and_clean_excel(filepath)
+
+    #get the number of rows and columns
+    num_of_rows = df.shape[0]
+    num_of_columns = df.shape[1]
+    printColor(f"Found {num_of_rows-1} lines and {num_of_columns}", "green")
+
+    #read the header row in a key map
+    header_row = df.iloc[0]
+    #header_map = {col: i for i, col in enumerate(header_row)}
+    header_map = {col: i for i, col in enumerate(df.columns)}
+
+    #print the header map
+    printColor(f"Header map: {header_map}", "gray")
+
+    printColor(f"OPPORTUNITIES TO ACCOUNTS MAPPING - PROCESSING {num_of_rows} ROWS", "yellow")
+    #iterate over the rows
+
+    for i in range(num_of_rows):
+        #Header map: {'Opportunity Name': 0, 'Opportunity ID': 1, 'Account Name': 2, 'Account ID': 3}
+
+        current_opp_name:str = df.iloc[i, header_map['Opportunity Name']]
+        current_opp_code:str = df.iloc[i, header_map["ID - 18 Digit"]]
+        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {current_opp_name}", "blue")
+        #I create an strategic priority object from the excel columns
+        current_opp = Opportunity(current_opp_name, current_opp_code)
+        current_opp.set_account_name(df.iloc[i, header_map["Account Name"]])
+        current_opp.set_account_code(df.iloc[i, header_map["18 Digit Account ID"]])
+    
+        update_opportunity(current_opp.opportunity_code, current_opp.account_name, current_opp.account_code)
+
+    return
+
+
+def showHelp() -> None:
+    print("""
+    Usage: python checkOpportunities.py [OPTIONS]
+
+    Options:
+    -h, --help                      Show this help message and exit.
+    -p, --properties <file>         Use an alternative properties file
+                                    (default: config.properties).
+
+    """)
+    return
+
+#########################################################################################################
+###     MAIN                                                                                          ###
+#########################################################################################################
+
+printColor(f"{PROGRAM_NAME} Ver. {PROGRAM_VERSION} by {PROGRAM_AUTHOR}", "yellow")
+# Remove 1st argument from the list of command line arguments
+argumentList: list[str] = sys.argv[1:]
+# Options
+options = "hp:"
+# Long options
+long_options: list[str] = ["help", "properties="]
+
+
+try:
+    printColor("Parsing command line arguments....\n" + str(argumentList), "gray")
+    # Parsing argument
+    arguments, values = getopt.getopt(argumentList, options, long_options)
+    for currentArgument, currentValue in arguments:
+        printColor("currentArgument: " + currentArgument, "gray")
+
+        if currentArgument in ("-h", "--help"):
+            showHelp()
+            os._exit(0)
+        elif currentArgument in ("-p", "--properties"):
+            if os.path.isfile(currentValue):
+                printColor("Using properties file: " + currentValue, "green")
+                rc.reload_config(currentValue)
+                # Re-bind module-level variables that were set from rc before the reload
+                SOURCE_DIR = rc.OPPORTUNITIES_SOURCE_DIR
+                REPORT_DIR = rc.OPPORTUNITIES_REPORT_DIR
+                os.makedirs(REPORT_DIR, exist_ok=True)
+            else:
+                printColor("Properties file not found: " + currentValue, "red")
+                showHelp()
+                os._exit(1)
+        else:
+            printColor("Invalid argument: " + currentArgument, "red")
+            showHelp()
+            os._exit(2)
+except getopt.error as err:
+    # output error, and return with an error code
+    printColor("Argument parsing error: " + str(err), "red")
+    showHelp()
+    os._exit(2)
+
+
+def log_opportunities_with_no_ai_answer(opportunity_name:str, opportunity_code:str, received_answer:str, file_path:str):
+
+    overall_line: str = str(opportunity_name) + "," + str(opportunity_code) + "," + received_answer + "\n"
+    with open(file_path, "a", encoding="utf-8") as f2:
+        f2.write(overall_line)
+    return
+
+
+#####################################################################################################
+####   I am going to scan all files and build a big account dictionary....
+#####################################################################################################
+#printColor("Press space to continue or CTRL-C to abort", "green")
+#ru.waitForSpaceBar()
+
+start_timer("1. Total Processing")
+
+printColor("PROCESSING OPPORTUNITIES, CLOSE EVENTS, ACCOUNTS....", "yellow")    
+# Create a list to store the results for the second sheet
+start_timer("1.1 Parse Opportunities")
+parse_opportunities()
+stop_timer("1.1 Parse Opportunities")
+
+start_timer("1.2 Parse Close Plans")
+parse_close_plans()
+stop_timer("1.2 Parse Close Plans")
+
+start_timer("1.3 Parse Opportunity to Account Mapping")
+parse_opportunity_to_account()
+stop_timer("1.3 Parse Opportunity to Account Mapping")
+
+start_timer("1.4 Dump Opportunities")
+dump_opportunities(rc.PARSED_OPPORTUNITY_CSV_DUMP)
+stop_timer("1.4 Dump Opportunities")
+
+print("\n ")
+
+ai_model = None
+if USE_AI_VERSION == "AIModelAzure51":
+    ai_model = AIModelAzure51()
+elif USE_AI_VERSION == "AIModelAzure5":
+    ai_model = AIModelAzure5()
+elif USE_AI_VERSION == "AIModelAzure52":
+    ai_model = AIModelAzure52()
+elif USE_AI_VERSION == "AIModelAzure54":
+    ai_model = AIModelAzure54()
+elif USE_AI_VERSION == "AIModelAzure4o":
+    ai_model = AIModelAzure4o()
+    
+#ai_model = AIModelAzure51()
+#ai_model = AIModelAzure5()
+#ai_model = AIModelAzure4o()
+ai_model.set_user_defined_response_tokens(64000)
+ai_model_name:str = ai_model.get_model_name()
+total_accounts = len(opportunity_dict)
+
+logo1:str  = rc.LOGO1
+logo2:str  = rc.LOGO2
+
+#create a new OpportunityListWithMetrics.csv
+LISTWITHMETRICFILENAME:str = os.path.join(REPORT_DIR, rc.LISTWITHMETRICFILENAME)
+
+# Remove file if it exists
+if os.path.exists(LISTWITHMETRICFILENAME):
+    os.remove(LISTWITHMETRICFILENAME)
+    print(f"File {LISTWITHMETRICFILENAME} removed successfully")
+
+OPPORTUNITIES_WITHAIERRORS_FILEPATH:str = os.path.join(REPORT_DIR, rc.OPPORTUNITIES_WITHAIERRORS)
+labels:str = "Opportunity Name, Opportunity Code, AI Answer\n"
+with open(OPPORTUNITIES_WITHAIERRORS_FILEPATH, "w", encoding="utf-8") as f:
+    f.write(labels)
+
+results_data:list      = []
+dataframes_list:list   = []
+current_opportunity_number:int = 0
+total_opportunities:int = len(opportunity_dict)
+no_data_opportunities:int = 0
+with_data_opportunities:int = 0
+skipped_opportunities:int = 0          # JSON already existed from a previous run
+ai_processed_opportunities:int = 0     # Actually processed by AI this run
+ai_processing_total_time:float = 0.0   # Cumulative AI processing wall-time (seconds)
+
+total_tokens:int=0
+estimated_total_tokens:int=0 #for estimation only, take into account ALL "TOTAL JSON" files
+
+the_opportunity:Opportunity = None
+
+OPPORTUNITY_FILTER_LIST:list[str] = [] #if not empty, only process these opportunities (by name or code)
+
+start_timer("1.6 Processing Opportunities LOOP")
+for the_opp_code, the_opportunity in opportunity_dict.items():
+    print("\n")
+    start_timer("1.6.1 Processing Single Opportunity")
+    current_opportunity_number += 1
+    the_opp_name: str = the_opportunity.opportunity_name
+
+    if OPPORTUNITY_FILTER_LIST:
+        is_in_filter: bool = False
+        for OPPORTUNITY_FILTER in OPPORTUNITY_FILTER_LIST:
+            filter_lower = OPPORTUNITY_FILTER.lower()
+            is_in_filter = is_in_filter or (filter_lower in the_opp_name.lower()) or (filter_lower in the_opp_code.lower()) or (filter_lower in the_opportunity.account_name.lower())
+
+        if not is_in_filter:
+            printColor(f"⚠ Skipping opportunity {the_opp_name} due to filter '{str(OPPORTUNITY_FILTER_LIST)}'", "yellow")
+            continue
+        else:
+            printColor(f"✓ Processing opportunity {the_opp_name} as it matches filter '{str(OPPORTUNITY_FILTER_LIST)}'", "green")
+
+    print(f"\n{'='*80}")
+    printColor(f"Opportunity {current_opportunity_number}/{total_opportunities}: {the_opp_name}", "green")
+    print(f"{'='*80}")
+    
+    # Initialize final_json
+    final_json:str = None
+    
+    # Determine if opportunity is empty
+    is_empty:bool = the_opportunity.is_meddpicc_NA() and the_opportunity.is_3whys_NA()
+    model_suffix:str = "No-AI" if is_empty else ai_model_name
+
+    if is_empty:
+        no_data_opportunities += 1
+    else:
+        with_data_opportunities += 1
+    
+    # Generate all filenames
+    fully_qualified_datapassedfilename = get_qualified_filename(
+        the_opp_name, the_opp_code, f"OriginalOpportunityData-{model_suffix}", "txt", REPORT_DIR
+    )
+    fully_qualified_totaljsonfilename = get_qualified_filename(
+        the_opp_name, the_opp_code, f"TotalJson-{model_suffix}", "json", REPORT_DIR
+    )
+    fully_qualified_reportfilename = get_qualified_filename(
+        the_opp_name, the_opp_code, f"OpportunityReport-{model_suffix}", "pdf", REPORT_DIR
+    )
+    
+    # ========== STEP 1: Get or Create JSON ==========
+    json_path = Path(fully_qualified_totaljsonfilename)
+    
+    if json_path.exists():
+        # JSON already exists - load it
+        skipped_opportunities += 1
+        printColor(f"✓ Total JSON already exists, loading: {json_path.name}", "gray")
+        with open(fully_qualified_totaljsonfilename, "r", encoding="utf-8") as f:
+            final_json = f.read()
+        estimated_total_tokens += ru.num_tokens_from_string(final_json, ai_model.get_model_name())
+            
+    elif is_empty:
+        # Empty opportunity - create empty JSON without AI call
+        printColor(f"⚠ Empty opportunity (skipping AI): {the_opp_name}", "yellow")
+        the_account_name = the_opportunity.account_name
+        the_account_code = the_opportunity.account_code
+        final_json = get_empty_json(the_opp_name, the_opp_code, the_account_name, the_account_code)
+        
+        # Write empty JSON
+        with open(fully_qualified_totaljsonfilename, 'w', encoding='utf-8') as f:
+            f.write(final_json)
+        printColor(f"✓ Written empty JSON for opportunity {the_opp_name}", "green")
+        # Write original data (even though empty)
+        final_message_to_AI = str(the_opportunity)
+        with open(fully_qualified_datapassedfilename, "w", encoding="utf-8") as f:
+            f.write(final_message_to_AI)
+    
+    else:
+        ai_processed_opportunities += 1
+        start_timer("1.6.1 AI - Calling AI for Non-Empty Opportunity")
+        # Non-empty opportunity - call AI to generate JSON
+        printColorSameLine(f"{the_opp_name} - ", "pink")
+        printColor("📊 Processing non-empty opportunity with AI:", "cyan")
+        # Prepare message for AI
+        final_message_to_AI = str(the_opportunity)
+        
+        # Write or load original data file
+        data_path = Path(fully_qualified_datapassedfilename)
+        if data_path.exists():
+            with open(fully_qualified_datapassedfilename, "r", encoding="utf-8") as f:
+                final_message_to_AI = f.read()
+            printColor(f"✓ Loaded existing original data: {the_opp_name}", "gray")
+        else:
+            with open(fully_qualified_datapassedfilename, "w", encoding="utf-8") as f:
+                f.write(final_message_to_AI)
+            printColor(f"✓ Written original data: {the_opp_name}", "green")
+        
+        # Create conversation and collect metrics
+        conversation = AIConversation(current_system_prompt)
+        
+        printColorSameLine(f"{the_opp_name} - ", "pink")
+        printColor("🤖 Getting Q/A assessent from AI...", "cyan")
+        # Collect all MEDDPICC metrics
+        start_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
+
+        the_meddpicc_metrics: str = get_opportunity_metrics_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC Metrics:\n{the_meddpicc_metrics}\n", is_sticky=True)
+
+        the_meddpicc_economic_buyer = get_opportunity_economic_buyer_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC ECONOMIC BUYER:\n{the_meddpicc_economic_buyer}\n", is_sticky=True)
+
+        the_meddpicc_decision_criteria = get_opportunity_decision_criteria_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION CRITERIA:\n{the_meddpicc_decision_criteria}\n", is_sticky=True)
+        
+        the_meddpicc_decision_process = get_opportunity_decision_process_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION PROCESS:\n{the_meddpicc_decision_process}\n", is_sticky=True)
+
+        the_meddpicc_procurement_process = get_opportunity_procurement_process_rating(final_message_to_AI)  
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC PROCUREMENT PROCESS:\n{the_meddpicc_procurement_process}\n", is_sticky=True)
+
+        the_meddpicc_identify_pain = get_opportunity_identify_pain_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC IDENTIFY PAIN:\n{the_meddpicc_identify_pain}\n", is_sticky=True)
+
+        the_meddpicc_compelling_event = get_opportunity_compelling_event_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC COMPELLING EVENT:\n{the_meddpicc_compelling_event}\n", is_sticky=True)
+
+        the_meddpicc_champion = get_opportunity_champion_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"MEDDPICC CHAMPION:\n{the_meddpicc_champion}\n", is_sticky=True)
+
+        the_3_whys = get_opportunity_3why_rating(final_message_to_AI)
+        conversation.add_message(rc.ROLE_USER, f"3WHYS:\n{the_3_whys}\n", is_sticky=True)
+
+        stop_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
+        # Add the main opportunity data
+        conversation.add_message(rc.ROLE_USER, final_message_to_AI)
+        
+        # Call AI
+        start_timer(f"1.6.1.2 AI Call to {ai_model_name}")
+        printColorSameLine(f"{current_opportunity_number}/{total_opportunities} - {the_opp_name} - ", "pink")
+        printColor(f"🤖 Querying {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
+
+        ai_response: str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+        ai_reasoning: str = ai_model.get_last_reasoning_summary()
+
+        ai_response = fix_json_if_wrong(ai_response)
+        stop_timer(f"1.6.1.2 AI Call to {ai_model_name}")
+
+        # Validate and process AI response
+        if ai_response and ai_response.strip() and is_valid_json(ai_response):
+            try:
+                printColor(f"✓ Valid JSON received from AI: {the_opp_name}", "green")
+                
+                fully_qualified_first_ai_answer: str = get_qualified_filename(
+                    the_opp_name, the_opp_code, f"FirstAIAnswer-{model_suffix}", "json", REPORT_DIR
+                )
+
+                with open(fully_qualified_first_ai_answer, "w", encoding="utf-8") as f:
+                    f.write(ai_response)
+                # Start with AI response
+                current_json: str = ai_response
+                #printColor(f"AI Result:\n{current_json}\n", "green")
+
+                fully_qualified_conversation_filename: str = get_qualified_filename(
+                    the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR
+                )
+
+                # Embed all metrics
+                current_json = update_meddpicc_with_qa(current_json, 'metrics', the_meddpicc_metrics)
+                current_json = update_meddpicc_with_qa(current_json, 'economic_buyer', the_meddpicc_economic_buyer)
+                current_json = update_meddpicc_with_qa(current_json, 'decision_criteria', the_meddpicc_decision_criteria)
+                current_json = update_meddpicc_with_qa(current_json, 'decision_process', the_meddpicc_decision_process)
+                current_json = update_meddpicc_with_qa(current_json, 'procurement_process', the_meddpicc_procurement_process)
+                current_json = update_meddpicc_with_qa(current_json, 'identify_pain', the_meddpicc_identify_pain)
+                current_json = update_meddpicc_with_qa(current_json, 'compelling_event', the_meddpicc_compelling_event)
+                current_json = update_meddpicc_with_qa(current_json, 'champion', the_meddpicc_champion)
+                current_json = update_meddpicc_with_qa(current_json, '3WHYs', the_3_whys)
+
+                if ai_reasoning and ai_reasoning.strip():
+                    conversation.add_message(rc.ROLE_INTERNAL, ai_reasoning.strip(), msg_type=rc.AIC_TYPE_REASONING, is_sticky=False)
+                
+                conversation.add_message(rc.ROLE_ASSISTANT, ai_response.strip(), msg_type=rc.AIC_TYPE_TEXT, is_sticky=True)
+
+                conversation.save_conversation(fully_qualified_conversation_filename)
+                total_tokens += conversation.get_total_tokens()
+                printColor(f"✓ Written {conversation.get_total_tokens()} tokens to CONVERSATION file: {fully_qualified_conversation_filename}", "pink")
+                
+                # Add original opportunity data
+                current_json = add_original_opportunity_data(current_json, final_message_to_AI)
+                
+                # Convert to string for writing
+                current_json_string: str = json.dumps(current_json, ensure_ascii=False, indent=2)
+                
+                # Write final JSON
+                with open(fully_qualified_totaljsonfilename, "w", encoding="utf-8") as f:
+                    f.write(current_json_string)
+                estimated_total_tokens += ru.num_tokens_from_string(current_json_string, ai_model.get_model_name())
+                printColor(f"✓ Written total JSON file: {fully_qualified_totaljsonfilename}", "green")
+                
+                final_json = current_json_string
+                
+            except Exception as e:
+                printColor(f"✗ ERROR embedding metrics: {e} in opportunity {the_opp_name}", "red")
+                log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, 
+                                               str(e), OPPORTUNITIES_WITHAIERRORS_FILEPATH)                
+                final_json = None
+        
+        else:
+            # AI call failed
+            returned_message = str(ai_response)
+            printColor(f"✗ ERROR: Invalid AI response for opportunity {the_opp_name}", "red")
+            printColor(f"  Message: {returned_message[:200]}...", "red")
+            log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, 
+                                               returned_message, OPPORTUNITIES_WITHAIERRORS_FILEPATH)
+            final_json = None
+        ai_opp_elapsed = stop_timer("1.6.1 AI - Calling AI for Non-Empty Opportunity")
+        ai_processing_total_time += ai_opp_elapsed
+    is_empty:bool = the_opportunity.is_meddpicc_NA() and the_opportunity.is_3whys_NA()    
+    # ========== STEP 2: Write CSV Line (only if valid JSON) ==========
+    if final_json and not is_empty:
+        success = write_to_csv(final_json, LISTWITHMETRICFILENAME)
+        if success:
+            printColor(f"✓ Written CSV line. Opportunity {the_opp_name}", "green")
+        else:
+            printColor(f"✗ Failed to write CSV line. Opportunity {the_opp_name}", "red")
+    else:
+        printColor(f"⚠ Skipping CSV line - no valid JSON available. Opportunity {the_opp_name} is_empty = {is_empty}", "yellow")
+        
+        reason:str = "NO VALID JSON FOUND - NO PDF GENERATED"
+        if is_empty:
+            reason:str = "EMPTY OPPORTUNITY - NO AI CALL"
+        log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, reason, OPPORTUNITIES_WITHAIERRORS_FILEPATH)
+
+        continue  # Skip PDF generation too
+    
+    # ========== STEP 3: Generate PDF Report if Missing ==========
+    pdf_path = Path(fully_qualified_reportfilename)
+    
+    if pdf_path.exists():
+        printColor(f"✓ PDF report already exists: {pdf_path.name}", "gray")
+    else:
+        printColor(f"📄 Generating PDF report: {pdf_path.name}", "cyan")
+        try:
+            start_timer("1.6.1.3 Generating PDF for Opportunity")
+            report = MEDDPICCReport(
+                fully_qualified_totaljsonfilename,
+                fully_qualified_reportfilename,
+                logo1_path=logo1 if os.path.exists(logo1) else None,
+                logo2_path=logo2 if os.path.exists(logo2) else None
+            )
+            report.generate()
+            printColor(f"✓ Generated PDF: {fully_qualified_reportfilename}", "green")
+            stop_timer("1.6.1.3 Generating PDF for Opportunity")
+        except Exception as e:
+            printColor(f"✗ ERROR generating PDF: {e}", "red")
+    printColor(f"Finished processing opportunity {current_opportunity_number}/{total_opportunities}: {the_opp_name}", "green")   
+    stop_timer("1.6.1 Processing Single Opportunity")
+    printColor("================================================================================", "white")
+
+
+    if check_quit():
+        printColor("Quit signal received. Exiting...", "red")
+        break
+
+stop_timer("1.6 Processing Opportunities LOOP")
+# ========== END OF OPPORTUNITY LOOP ==========
+price_per_1000 = float(ai_model.get_price_x_1000_completion_tokens())
+total_usd: float = total_tokens / 1000 * price_per_1000
+estimated_grand_total_usd: float = estimated_total_tokens / 1000 * price_per_1000
+
+# Calculate averages and projections - using only AI-processed opportunities for accurate averages
+avg_cost_per_ai_opportunity:float = total_usd / ai_processed_opportunities if ai_processed_opportunities > 0 else 0
+avg_ai_time_per_opportunity:float = ai_processing_total_time / ai_processed_opportunities if ai_processed_opportunities > 0 else 0
+expected_total_cost:float = avg_cost_per_ai_opportunity * (total_opportunities - no_data_opportunities)
+stop_timer("1. Total Processing")
+print_summary_timer()
+printColor("===========================================================================", "yellow")
+printColor(f"\n🎉 That's all folks! This run exchanged {total_tokens:,} tokens in total. About USD {total_usd:,.2f}", "green")
+#printColor(f"🎉                   All runs exchanged {estimated_total_tokens:,} tokens in total. About USD {estimated_grand_total_usd:,.2f}", "green")
+printColor(f"💰 Average cost per AI-processed opportunity: USD {avg_cost_per_ai_opportunity:,.2f} (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
+printColor(f"⏱️  Average AI processing time per opportunity: {avg_ai_time_per_opportunity:,.1f}s (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
+printColor(f"💸 Expected total cost for all {total_opportunities - no_data_opportunities:,} non-empty opportunities: USD {expected_total_cost:,.2f}", "green")
+printColor(f"⚠ Opportunities with NO DATA (skipped AI): {no_data_opportunities}", "yellow")
+printColor(f"✅ Opportunities AI-processed this run: {ai_processed_opportunities}", "green")
+printColor(f"♻️  Opportunities skipped (report already existed): {skipped_opportunities}", "gray")
+printColor(f"✅ Total opportunities in scope: {total_opportunities} (AI-processed: {ai_processed_opportunities} + skipped: {skipped_opportunities} + empty: {no_data_opportunities})", "green")
+
+

@@ -1,0 +1,9 @@
+pyperclip
+keyboard
+tiktoken
+openai
+pandas
+openpyxl
+reportlab
+json-repair
+json-repair

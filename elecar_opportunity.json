@@ -1,0 +1,543 @@
+{
+  "account_name": "BlueNova Systems Ltd.",
+  "account_code": "0022300002XYZk9BBI",
+  "opportunity_name": "BlueNova Systems Ltd. - Marketing Allocation",
+  "opportunity_code": "0065a000015XnopAAB",
+  "overall_score": {
+    "total": 62,
+    "max": 120
+  },
+  "probability_score": {
+    "probability": 35,
+    "max": 100,
+    "probability_rational": "Several critical challenges exist alongside a notable decision event. Decision criteria are clear and aligned, with IT stakeholders actively engaged. However, business priority remains ambiguous, and key decision-makers and procurement paths are undefined, creating delays in the close plan.",
+    "what_will_increase_probability": [
+      "Engage the Economic Buyer and finalize budget authority and decision criteria",
+      "Map out procurement milestones leveraging existing agreements; assign owners and dates to legal and negotiation tasks",
+      "Demonstrate urgency tied to the 2025 budget cycle through a pilot-driven ROI validation"
+    ]
+  },
+  "overall_rating": "improvable",
+  "overall_assessment": {
+    "working": "Decision criteria are RFP-driven and explicitly documented; IT is actively sponsoring and driving alignment. Challenges tied to end-of-life systems and operational inefficiencies create a compelling event for change. Milestones are in place, correlating to the project phases.",
+    "not_working": "No Economic Buyer or Champion has been identified; procurement path remains undefined. ROI metrics and decision alignment are missing. The close plan lacks assigned owners and firm dates, creating sequencing gaps and delays in critical milestones."
+  },
+  "close_plan_assessment": {
+    "working": "Governance steps such as e-auction, winner announcement, and contract signing are outlined, showing progress potential.",
+    "not_working": "Most tasks lack ownership and target dates, with some milestones misaligned or delayed. Procurement milestones need re-sequencing, and contracting lacks detailed steps and dependencies."
+  },
+  "MEDDPICC": [
+    {
+      "id": "metrics",
+      "name": "Metrics",
+      "score": 3,
+      "max": 10,
+      "comments": "POSITIVE: Pain points suggest measurable areas for improvement such as cycle-time efficiency and resource allocation. TO_REVIEW: No defined KPIs, baselines, or ROI validation; metrics are not tied to buyer priorities.",
+      "areas_to_improve": [
+        "Set quantifiable KPIs with baselines and targets",
+        "Develop an ROI model linked to operational benefits",
+        "Tie metrics to specific differentiators of the proposed solution"
+      ],
+      "examples": [
+        "EXAMPLE1: Reduce planning cycle from 14 to 8 days (–43%) across multiple regions by Q4’25.",
+        "EXAMPLE2: Achieve €1.8M annual savings by reducing manual effort and optimizing resource allocation.",
+        "EXAMPLE3: Improve forecast accuracy by 3 percentage points through enhanced modeling capabilities."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Are the customers KPIs or metrics specific and measurable?",
+          "answer": "No"
+        },
+        {
+          "question": "If the previous question is a yes is there more than two customers KPI mentioned?",
+          "answer": "No"
+        },
+        {
+          "question": "Is the target improvement clearly defined (e.g. %revenue growth - cost reduction)?",
+          "answer": "No"
+        },
+        {
+          "question": "Is the potential ROI of the solution documented and tied to these metrics?",
+          "answer": "No"
+        },
+        {
+          "question": "Are metrics used as differentiators in the Why Us section?",
+          "answer": "No"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 0,
+        "total_questions": 5,
+        "percentage": 0.0
+      }
+    },
+    {
+      "id": "economic_buyer",
+      "name": "Economic Buyer",
+      "score": 2,
+      "max": 10,
+      "comments": "POSITIVE: CIO arbitration is implied, suggesting alignment with financial decision-making. TO_REVIEW: Economic Buyer has not been identified; no validation of budget authority or decision criteria.",
+      "areas_to_improve": [
+        "Identify and confirm the Economic Buyer’s role and approval authority",
+        "Capture EB-specific priorities and risks",
+        "Facilitate a review session to align metrics and ROI with the EB’s objectives"
+      ],
+      "examples": [
+        "EXAMPLE1: Confirm CFO as EB; document approval steps and criteria.",
+        "EXAMPLE2: EB prioritizes scalability, cost efficiency, and alignment with the 2025 budget cycle.",
+        "EXAMPLE3: Schedule EB validation meeting to finalize ROI and decision criteria."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is the Economic Buyer identified and their role confirmed?",
+          "answer": "No"
+        },
+        {
+          "question": "Are the buyers personal priorities or concerns captured in the summary?",
+          "answer": "No"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 0,
+        "total_questions": 2,
+        "percentage": 0.0
+      }
+    },
+    {
+      "id": "decision_criteria",
+      "name": "Decision Criteria",
+      "score": 9,
+      "max": 10,
+      "comments": "POSITIVE: Comprehensive criteria are documented, including security, scalability, cost, and integration. TO_REVIEW: Weighting and formal sign-off are absent; connection to measurable outcomes needs improvement.",
+      "areas_to_improve": [
+        "Assign weights to each criterion in a scored matrix",
+        "Secure formal sign-off from decision-makers",
+        "Link criteria to validated business outcomes"
+      ],
+      "examples": [
+        "EXAMPLE1: Prioritize criteria: Functionality 40%, Integration 30%, Cost 20%, References 10%.",
+        "EXAMPLE2: Co-sign criteria matrix with IT and Marketing heads.",
+        "EXAMPLE3: Map cost reduction opportunities to decision criteria with supporting references."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Are the evaluation criteria listed and assigned relative importance?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Are both mandatory and preferred criteria flagged and justified?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Are all decision criteria clear and complete and consistent?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is the criteria list aligned with the Why do Anything? qualification?",
+          "answer": "Yes"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 4,
+        "total_questions": 4,
+        "percentage": 100.0
+      }
+    },
+    {
+      "id": "decision_process",
+      "name": "Decision Process",
+      "score": 7,
+      "max": 10,
+      "comments": "POSITIVE: Defined steps (RFP, shortlist, e-auction, winner announcement, contract signing) align with the overall close plan. TO_REVIEW: Milestones lack owners and clear dependencies; sequencing issues are apparent.",
+      "areas_to_improve": [
+        "Assign ownership and define target dates for each milestone",
+        "Re-sequence procurement rounds to ensure logical progression",
+        "Rebaseline timeline to align with the 2026 close date"
+      ],
+      "examples": [
+        "EXAMPLE1: Assign PMO lead to oversee decision process milestones.",
+        "EXAMPLE2: Sequence procurement rounds logically, ensuring prerequisites are complete.",
+        "EXAMPLE3: Align contract signing to close date with a 5-day buffer."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is there a clear step-by-step outline of the decision process (stakeholders and milestones and timing)?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Are major approval milestones and dependencies called out?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is the decision process owner named?",
+          "answer": "No"
+        },
+        {
+          "question": "Are blockers and bottlenecks or potential process delays anticipated or addressed?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is there a clear step-by-step outline of the decision process that reflects in the close plan (stakeholders and milestones and timing)?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is timing for each phase agreed upfront and considered credible?",
+          "answer": "Yes"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 5,
+        "total_questions": 6,
+        "percentage": 83.33
+      }
+    },
+    {
+      "id": "procurement_process",
+      "name": "Procurement Process",
+      "score": 2,
+      "max": 10,
+      "comments": "POSITIVE: Leveraging existing agreements could expedite contracting. TO_REVIEW: Critical gaps exist in the legal process, responsible parties, and defined timelines.",
+      "areas_to_improve": [
+        "Define a detailed contracting path with target dates",
+        "Assign approvers for legal, privacy, and InfoSec stages",
+        "Pre-negotiate terms and set SLAs for each milestone"
+      ],
+      "examples": [
+        "EXAMPLE1: Confirm agreement portability and finalize addenda by 11/15.",
+        "EXAMPLE2: Assign legal and InfoSec tasks with SLAs and owners.",
+        "EXAMPLE3: Exchange redlines by 11/10; finalize terms by 12/05."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is the legal/procurement/contracting process described in detail?",
+          "answer": "No"
+        },
+        {
+          "question": "Are legal/procurement requirements and responsible parties specified?",
+          "answer": "No"
+        },
+        {
+          "question": "Are administrative and policy and/or compliance requirements mapped out clearly?",
+          "answer": "No"
+        },
+        {
+          "question": "Is the timing for the paper process included in the overall close plan?",
+          "answer": "No"
+        },
+        {
+          "question": "Are hurdles or risks (e.g. compliance or signatures or vendor onboarding) proactively managed or detailed? If yes are steps to proactively prevent them described?",
+          "answer": "No"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 0,
+        "total_questions": 5,
+        "percentage": 0.0
+      }
+    },
+    {
+      "id": "identify_pain",
+      "name": "Identify Pain",
+      "score": 9,
+      "max": 10,
+      "comments": "POSITIVE: Challenges such as manual processes, inconsistent reporting, and poor usability are well-defined. TO_REVIEW: Quantification of impacts and cost of inaction is limited.",
+      "areas_to_improve": [
+        "Quantify effort reductions and cost savings from automation",
+        "Model costs of inaction over a multi-year horizon",
+        "Tie pain points to measurable executive KPIs"
+      ],
+      "examples": [
+        "EXAMPLE1: Reduce manual workload by 12k hours/year, saving €2.5M annually.",
+        "EXAMPLE2: Missed reallocation opportunities cost €5M over three years.",
+        "EXAMPLE3: Link improved cycle time to faster budget approvals and decision-making."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is the pain statement specific and quantified and business-critical?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is the sense of urgency agreed upon and documented by the buyer?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Are the impact and consequences of no change described?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is pain linked directly to prioritized business objectives or metrics?",
+          "answer": "Yes"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 4,
+        "total_questions": 4,
+        "percentage": 100.0
+      }
+    },
+    {
+      "id": "compelling_event",
+      "name": "Compelling Event",
+      "score": 9,
+      "max": 10,
+      "comments": "POSITIVE: Clear urgency tied to the 2025 budget forecast and ERP system end-of-life timeline. TO_REVIEW: Milestone timing needs reinforcement in the close plan.",
+      "areas_to_improve": [
+        "Embed event-driven gates into the close plan",
+        "Quantify risks of delays and escalate mitigation steps",
+        "Backcast key project phases to meet the final deadline"
+      ],
+      "examples": [
+        "EXAMPLE1: Set pilot approval by 10/15/25 to align with budget creation timelines.",
+        "EXAMPLE2: Highlight delay risks to decision-makers with quantified impacts.",
+        "EXAMPLE3: Backcast deployment phases from Dec’25 to ensure readiness."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is a specific and time-bound event or deadline clearly identified as creating urgency for this decision?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Has the prospect or buyer articulated the consequences of missing this deadline or event?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Is there clear evidence that this event is recognized and prioritized by decision-makers?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Has the timeline for this event been integrated into the close plan?",
+          "answer": "Yes"
+        },
+        {
+          "question": "Does the MEDDPICC qualification reference the compelling event as a must-have driver (not just a nice-to-have)?",
+          "answer": "Yes"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 5,
+        "total_questions": 5,
+        "percentage": 100.0
+      }
+    },
+    {
+      "id": "champion",
+      "name": "Champion",
+      "score": 2,
+      "max": 10,
+      "comments": "POSITIVE: Engagement with key decision-makers suggests potential for champion identification. TO_REVIEW: No champions named; their influence and willingness to support the initiative are unclear.",
+      "areas_to_improve": [
+        "Identify and validate champions in both IT and Marketing",
+        "Ensure champions have access to EB and decision-making processes",
+        "Collaborate with champions to build internal support narratives"
+      ],
+      "examples": [
+        "EXAMPLE1: Nominate IT lead and Marketing finance manager as champions.",
+        "EXAMPLE2: Champions secure EB review slots and draft decision proposals.",
+        "EXAMPLE3: Co-develop presentation decks with champions to align messaging."
+      ],
+      "qa_assessment": [
+        {
+          "question": "Is a champion identified by name and title and role within the account?",
+          "answer": "No"
+        },
+        {
+          "question": "Is the champion level of influence and support described?",
+          "answer": "No"
+        }
+      ],
+      "manual_score": {
+        "yes_count": 0,
+        "total_questions": 2,
+        "percentage": 0.0
+      }
+    }
+  ],
+  "3WHYs": {
+    "id": "3whys",
+    "name": "3 WHYs",
+    "score": 5,
+    "max": 10,
+    "comments": "POSITIVE: Why Change is strong and validated by executive stakeholders; differentiators align with enterprise needs. TO_REVIEW: Why Now lacks urgency in the near term; Why Us lacks validation from key decision-makers.",
+    "areas_to_improve": [
+      "Tie Why Now to specific milestones in the 2025 budget cycle",
+      "Validate Why Us through customer workshops and reference calls",
+      "Secure executive endorsements for solution alignment and timeline"
+    ],
+    "examples": [
+      "EXAMPLE1: Align pilot timelines to budget creation for FY2026.",
+      "EXAMPLE2: Facilitate reference calls emphasizing solution scalability and ROI.",
+      "EXAMPLE3: Obtain executive sponsor endorsement for deployment readiness."
+    ],
+    "details": [
+      {
+        "id": "why",
+        "name": "Why",
+        "score": 9,
+        "max": 10,
+        "comments": "POSITIVE: ERP system limitations and operational inefficiencies establish a strong case for change. TO_REVIEW: Risks of cheapest alternative need mitigation through quantifiable ROI.",
+        "areas_to_improve": [
+          "Quantify solution benefits against cheaper alternatives",
+          "Document executive sponsor decision criteria"
+        ],
+        "examples": [
+          "EXAMPLE1: Present ROI comparison to neutralize cost-focused alternatives.",
+          "EXAMPLE2: Align sponsor criteria with measurable business outcomes."
+        ]
+      },
+      {
+        "id": "why_now",
+        "name": "Why Now",
+        "score": 4,
+        "max": 10,
+        "comments": "POSITIVE: ERP end-of-life and planning cycle deadlines are documented. TO_REVIEW: No immediate triggers in the next two quarters; urgency is weak in the close plan.",
+        "areas_to_improve": [
+          "Set near-term milestones tied to the 2025 budget cycle",
+          "Define buyer-approved timelines for pilot and deployment"
+        ],
+        "examples": [
+          "EXAMPLE1: Finalize pilot by 10/15/25 to align with planning deadlines.",
+          "EXAMPLE2: Align deployment readiness with FY2025 milestones."
+        ]
+      },
+      {
+        "id": "why_us",
+        "name": "Why Us",
+        "score": 3,
+        "max": 10,
+        "comments": "POSITIVE: the solution’s differentiators align with business needs. TO_REVIEW: Decision-makers have not validated these differentiators as top criteria.",
+        "areas_to_improve": [
+          "Validate solution benefits through customer workshops and scored demos",
+          "Facilitate reference calls aligned to industry-specific needs"
+        ],
+        "examples": [
+          "EXAMPLE1: Conduct workshops to map solution capabilities to buyer priorities.",
+          "EXAMPLE2: Leverage reference calls to validate scalability and ROI."
+        ]
+      }
+    ],
+    "qa_assessment": [
+      {
+        "question": "Why Change - Is there a quantified business pain or executive mandate that current planning tools/processes cannot resolve and is it validated by an executive sponsor?",
+        "answer": "Yes"
+      },
+      {
+        "question": "Why Now - Is there a time-bound trigger (e.g. planning cycle or transformation program or regulatory/market event) requiring a decision and initial value realization within the next two quarters?",
+        "answer": "No"
+      },
+      {
+        "question": "Why Us - Do the key decision-makers agree that enterprise-scale Integrated Planning—cross-functional and real-time scenario modeling is a top decision criterion?",
+        "answer": "No"
+      },
+      {
+        "question": "Why Us - Are solution differentiators relevant for the customer?",
+        "answer": "Yes"
+      }
+    ],
+    "manual_score": {
+      "yes_count": 2,
+      "total_questions": 4,
+      "percentage": 50.0
+    }
+  },
+  "CLOSE_PLAN": {
+    "id": "close_plan",
+    "name": "Close Plan",
+    "score": 3,
+    "max": 10,
+    "comments": "POSITIVE: Core milestones are defined, providing a framework for progress. TO_REVIEW: Lack of ownership and planned dates for key tasks; misaligned sequencing and delays need resolution.",
+    "areas_to_improve": [
+      "Assign owners and target dates to all milestones",
+      "Re-sequence procurement rounds to ensure logical progression",
+      "Align final signature date with opportunity close date, adding buffer time"
+    ],
+    "examples": [
+      "EXAMPLE1: Assign Procurement owner to e-auction and finalize by 08/15.",
+      "EXAMPLE2: Align contract signing to opportunity close date with a 5-day buffer.",
+      "EXAMPLE3: Re-sequence procurement rounds to ensure logical flow (R1→R2→R3)."
+    ],
+    "details": [
+      {
+        "id": "aJXPO000001H9XgBBI",
+        "name": "Send updated proposal",
+        "comments": "POSITIVE: In progress, indicating active engagement. TO_REVIEW: No owner or due date; unclear linkage to shortlist milestone.",
+        "areas_to_improve": "Assign owner and due date to ensure timely completion.",
+        "examples": "EXAMPLE1: Finalize proposal by 07/12/2024; prerequisite for shortlist milestone."
+      },
+      {
+        "id": "aJXPO000001gkSS",
+        "name": "Foundation phase",
+        "comments": "POSITIVE: Recognized as an essential step for delivery readiness. TO_REVIEW: Not started; lacks scope, owner, and start date.",
+        "areas_to_improve": "Define scope, assign owner, and set start date.",
+        "examples": "EXAMPLE1: Start Foundation phase on OS signed +5 days; scope approved by stakeholders."
+      },
+      {
+        "id": "aJXPO000001gkTT",
+        "name": "Procurement Service round 3",
+        "comments": "POSITIVE: Milestone exists for procurement progression. TO_REVIEW: Listed before rounds 1–2; sequencing error needs correction.",
+        "areas_to_improve": "Re-sequence rounds and assign owners/dates.",
+        "examples": "EXAMPLE1: Sequence procurement rounds logically (R1→R2→R3)."
+      },
+      {
+        "id": "aJXPO000001h2mS",
+        "name": "Performance and latency testing",
+        "comments": "POSITIVE: Identified as a critical requirement. TO_REVIEW: Test plan, owner, and exit criteria are missing.",
+        "areas_to_improve": "Create detailed test plan with defined ownership and criteria.",
+        "examples": "EXAMPLE1: Complete performance tests by 07/26 with exit criteria approved."
+      },
+      {
+        "id": "aJXPO000001h2nT",
+        "name": "SteerCo short list",
+        "comments": "POSITIVE: Governance step defined. TO_REVIEW: Dependencies on testing and proposal completion need documentation.",
+        "areas_to_improve": "Set date, owner, and dependencies for this milestone.",
+        "examples": "EXAMPLE1: Require signed proposal and test report as prerequisites."
+      },
+      {
+        "id": "aJXPO000001H9XgBBJ",
+        "name": "e-auction",
+        "comments": "POSITIVE: Competitive step outlined with a target date. TO_REVIEW: Prerequisites such as shortlist completion need documentation.",
+        "areas_to_improve": "Confirm prerequisite milestones and assign ownership.",
+        "examples": "EXAMPLE1: Run e-auction on 08/15; ensure shortlist completion by 08/08."
+      },
+      {
+        "id": "aJXPO000001H9XgBBK",
+        "name": "Winner announcement",
+        "comments": "POSITIVE: Milestone exists and indicates activity. TO_REVIEW: Delayed due to incomplete prerequisites.",
+        "areas_to_improve": "Set completion date and ensure dependencies are resolved.",
+        "examples": "EXAMPLE1: Announce winner by 08/22, post e-auction completion."
+      },
+      {
+        "id": "aJXPO000001H9XgBBL",
+        "name": "Contract negotiations",
+        "comments": "POSITIVE: Contracting phase recognized. TO_REVIEW: Lacks detailed steps, SLAs, and ownership.",
+        "areas_to_improve": "Add legal, privacy, and InfoSec tasks with assigned owners and SLAs.",
+        "examples": "EXAMPLE1: Legal review completed by 12/01; Privacy DPA by 12/05."
+      },
+      {
+        "id": "aJXPO000001H9XgBBM",
+        "name": "Contract signature",
+        "comments": "POSITIVE: Final milestone documented. TO_REVIEW: No date or ownership; misaligned with opportunity close date.",
+        "areas_to_improve": "Define signatories and align signature date with close date.",
+        "examples": "EXAMPLE1: Set signature completion by 01/23/2026 with a buffer for delays."
+      },
+      {
+        "id": "aJXPO000001h3oV",
+        "name": "Procurement Service round 1",
+        "comments": "POSITIVE: First round identified. TO_REVIEW: Listed after later rounds; sequencing error needs correction.",
+        "areas_to_improve": "Re-sequence rounds and assign owners/dates.",
+        "examples": "EXAMPLE1: Move R1 to precede R2/R3; finalize by 07/22."
+      }
+    ]
+  },
+  "data_quality_warnings": [
+    "Metrics: No buyer-validated KPIs, targets, or ROI; score capped at 3.",
+    "Economic Buyer: Not identified; score reduced.",
+    "Procurement Process: Undefined legal path; score capped at 2.",
+    "Champion: No named champions; score reduced.",
+    "Close plan lacks assigned owners and target dates; some milestones are delayed.",
+    "Opportunity Close Date (2026-01-28) misaligned with final milestones; recommend rebaselining and adding buffer time.",
+    "Decision Process dates and close plan statuses conflict; timeline inconsistencies exist.",
+    "Procurement rounds listed out of sequence; sequencing errors need correction.",
+    "3WHYs: Why Us lacks buyer validation; score capped at 3.",
+    "Why Now lacks urgency within the next two quarters; triggers need reinforcement."
+  ]
+}

@@ -1,0 +1,390 @@
+{
+  "account_name": "Skyline Dynamics Europe Ltd.",
+  "account_code": "0011H0000BBBBBBBBBB",
+  "overall_score": {
+    "total": 25,
+    "max": 50
+  },
+  "overall_rating": "improvable",
+  "overall_assessment": "The plan demonstrates initial alignment with two strategic priorities and mapped initiatives. Multiple partners with good access exist, and a relationship map is included. However, the plan lacks measurable KPIs, detailed use cases, and actionable milestones tied to outcomes. Execution discipline is weakened due to minimal and undated actions. To improve clarity and effectiveness, measurable KPIs should be defined, actions expanded with deadlines, use cases added with user roles and value hypotheses, and partners explicitly mapped to initiatives.",
+  "relationship_map_present": true,
+  "criteria": [
+    {
+      "id": "alignment_with_customer_objectives",
+      "name": "Alignment with Customer Objectives",
+      "score": 7,
+      "max": 10,
+      "comments": "Customer priorities emphasize growth levers and align with initiatives. While partners are engaged, their roles are not mapped to specific objectives. Actions lack linkage to priorities and remain undated.",
+      "areas_to_improve": [
+        "Define partner roles for specific initiatives with expected outcomes.",
+        "Connect actions directly to priorities and initiatives with measurable results.",
+        "Establish stakeholder ownership for each priority."
+      ]
+    },
+    {
+      "id": "clarity_and_specificity",
+      "name": "Clarity and Specificity",
+      "score": 5,
+      "max": 10,
+      "comments": "Priorities and initiatives are defined but remain high-level. Sales plays are named but lack scope, timelines, and success criteria. Actions are vague and undated.",
+      "areas_to_improve": [
+        "Establish SMART goals for priorities, detailing scope and timelines.",
+        "Refine initiative descriptions with next steps, owners, and decision gates.",
+        "Expand actions with specific objectives and deadlines."
+      ]
+    },
+    {
+      "id": "measurability",
+      "name": "Measurability",
+      "score": 2,
+      "max": 10,
+      "comments": "No measurable KPIs, baselines, or targets are tied to initiatives or priorities. Use cases and value hypotheses are absent, and actions lack deadlines.",
+      "areas_to_improve": [
+        "Develop KPIs for growth metrics (e.g., retention rate, revenue mix).",
+        "Quantify success metrics for initiatives (e.g., forecast accuracy).",
+        "Tie initiatives to business cases with expected value outcomes."
+      ]
+    },
+    {
+      "id": "solution_fit",
+      "name": "Solution Fit",
+      "score": 6,
+      "max": 10,
+      "comments": "Solutions such as revenue planning and marketing planning are referenced but lack specific details. No linkage to the solution models or architecture sketches.",
+      "areas_to_improve": [
+        "Map priorities to the solution capabilities like driver-based planning and SmartForecast.",
+        "Describe solution outcomes with quantified benefits.",
+        "Include architecture sketches and detailed data source plans."
+      ]
+    },
+    {
+      "id": "completeness",
+      "name": "Completeness",
+      "score": 5,
+      "max": 10,
+      "comments": "Strategic priorities, initiatives, and partners are listed, but use cases are missing. Actions lack deadlines, and some fields are incomplete.",
+      "areas_to_improve": [
+        "Add three or more use cases with user roles and value metrics.",
+        "Expand actions to include deadlines and dependencies.",
+        "Fill missing fields for customer ownership and partner alignment."
+      ]
+    }
+  ],
+  "strategic_priorities": [
+    {
+      "id": "1",
+      "name": "Installed base growth",
+      "comments": "Focuses on expansion opportunities but lacks KPIs, ownership, and solution details.",
+      "areas_to_improve": [
+        "Assign ownership and cross-functional stakeholders.",
+        "Define KPIs such as growth rate and retention targets.",
+        "Link initiatives to the solution tools like Marketing Planning and SmartForecast."
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Revenue generation",
+      "comments": "Targets add-ons, subscriptions, and peripherals but lacks detailed metrics and solution fit.",
+      "areas_to_improve": [
+        "Establish KPIs for ARPU and churn rate with baselines and targets.",
+        "Clarify scope by region, channel, and SKU.",
+        "Map initiatives to the solution solutions like Revenue Planning and Demand Planning."
+      ]
+    }
+  ],
+  "strategic_priorities_metrics": {
+    "metrics_summary": {
+      "section_title": "METRICS",
+      "total_score": 3,
+      "total_questions": 7,
+      "average_score": 0.43,
+      "evaluation": "Poor"
+    },
+    "detailed_metrics": {
+      "question_1": {
+        "question": "Are more than two strategic priorities defined?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_2": {
+        "question": "Do each strategic priorities include clear measurable or tangible KPIs?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_3": {
+        "question": "Does each description in the strategic priority section align with its corresponding strategic priority?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_4": {
+        "question": "Do all fields in the strategic priority section contain an answer?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_5": {
+        "question": "Does each field in the strategic priority section explain how the solution will support the customer’s strategic priorities?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_6": {
+        "question": "The \"How We Will Help\" field of EVERY Strategic Priorities section clearly link each priority to a specific our solution/application?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_7": {
+        "question": "The \"How We Will Help\" field of EVERY Strategic Priorities section clearly describe the relevant features of the our solution , and show the business outcome?",
+        "answer": "No",
+        "score": 0
+      }
+    }
+  },
+  "initiatives": [
+    {
+      "id": "Initiative 1",
+      "name": "Marketing strategies for installed base growth",
+      "comments": "Linked to Priority 1 with defined opportunity but lacks detailed use case, partner alignment, and milestones.",
+      "areas_to_improve": [
+        "Integrate partners into roles and governance for the initiative.",
+        "Develop use cases with user roles and expected benefits.",
+        "Add timelines, milestones, and value targets."
+      ],
+      "rating": "Fair"
+    },
+    {
+      "id": "Initiative 2",
+      "name": "D2C revenue initiative for 2025",
+      "comments": "Linked to Priority 2 with concrete opportunity but lacks detailed solution architecture, partner mapping, and quantified outcomes.",
+      "areas_to_improve": [
+        "Map initiative to the solution tools such as Demand Planning and Revenue Planning.",
+        "Assign partner roles and define deliverables and timelines.",
+        "Quantify expected results and establish tracking mechanisms."
+      ],
+      "rating": "Fair"
+    }
+  ],
+  "initiatives_metrics": {
+    "metrics_summary": {
+      "section_title": "METRICS",
+      "total_score": 4,
+      "total_questions": 6,
+      "average_score": 0.67,
+      "evaluation": "Fair"
+    },
+    "detailed_metrics": {
+      "question_1": {
+        "question": "Is every initiative associated with a strategic priority from the STRATEGIC PRIORITIES section?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_2": {
+        "question": "Are all strategic priorities from the STRATEGIC PRIORITIES section represented here (associated to at least one initiative)?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_3": {
+        "question": "Does each initiative have a Sales Play associated with it in these fields?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_4": {
+        "question": "Does each initiative have an Opportunity associated with it in these fields?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_5": {
+        "question": "Does each initiative have a partner associated with it in these fields?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_6": {
+        "question": "Does each initiative have a customer use case associated with it in these fields?",
+        "answer": "No",
+        "score": 0
+      }
+    }
+  },
+  "use_cases": [],
+  "use_cases_metrics": {
+    "metrics_summary": {
+      "section_title": "METRICS",
+      "total_score": 0,
+      "total_questions": 6,
+      "average_score": 0.0,
+      "evaluation": "Poor"
+    },
+    "detailed_metrics": {
+      "question_1": {
+        "question": "Are there more than two Live/Productive use cases present here?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_2": {
+        "question": "Are there more than two Planned/ Not Sold use cases present here?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_3": {
+        "question": "Are there any number of annualised savings above 0$ present here?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_4": {
+        "question": "Does more than 50% of the Live/Productive Use use cases have a number of annualised savings associated with it in these fields?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_5": {
+        "question": "Are there any number of associated users above 0 present here?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_6": {
+        "question": "Does more than 50% of the Live/Productive Use use cases have a number of users associted with it in these fields?",
+        "answer": "No",
+        "score": 0
+      }
+    }
+  },
+  "partners": [
+    {
+      "name": "InnovateCore",
+      "comments": "Strong access in Finance with alignment pending; lacks initiative linkage.",
+      "areas_to_improve": [
+        "Define alignment strategy with initiatives and executive mapping.",
+        "Assign roles and responsibilities for initiative execution.",
+        "Develop account plans with measurable targets."
+      ],
+      "rating": "Fair"
+    },
+    {
+      "name": "BrightFuture Consulting",
+      "comments": "Good access in supply chain and alignment agreed; potential lead for D2C initiative.",
+      "areas_to_improve": [
+        "Tie BrightFuture Consulting to D2C initiative with scope and success metrics.",
+        "Document governance framework and escalation paths.",
+        "Specify deliverables and timelines."
+      ],
+      "rating": "Excellent"
+    },
+    {
+      "name": "CloudBridge Solutions",
+      "comments": "Cloud partner with strong alignment and scalability focus but lacks initiative linkage.",
+      "areas_to_improve": [
+        "Define architecture and environment strategy for initiatives.",
+        "Document compliance and security requirements.",
+        "Align co-selling motions with target opportunities."
+      ],
+      "rating": "Excellent"
+    }
+  ],
+  "partners_metrics": {
+    "metrics_summary": {
+      "section_title": "METRICS",
+      "total_score": 3,
+      "total_questions": 5,
+      "average_score": 0.6,
+      "evaluation": "Fair"
+    },
+    "detailed_metrics": {
+      "question_1": {
+        "question": "Are there more than two GTM Partners present here?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_2": {
+        "question": "Does each App have a GTM Partner associated with it in these fields?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_3": {
+        "question": "Does each App have a GTM Partner Access Level associated with it in these fields?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_4": {
+        "question": "Does each App have a Vendor Access Level associated with it in these fields?",
+        "answer": "Yes",
+        "score": 1
+      },
+      "question_5": {
+        "question": "Does each GTM Partner have a partner Client Team Alignement associated with it in these fields?",
+        "answer": "No",
+        "score": 0
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "Action 2",
+      "name": "Meeting with LCP Ethan Moore",
+      "status": "Open",
+      "due_date": null,
+      "comments": "Owner assigned but lacks due date and objectives, risking delays.",
+      "areas_to_improve": [
+        "Set a firm due date and meeting objectives.",
+        "Link action to D2C or marketing initiatives.",
+        "Include acceptance criteria for meeting outcomes."
+      ],
+      "rating": "Poor"
+    },
+    {
+      "id": "Action 3",
+      "name": "Clarify RFP for D2C initiative",
+      "status": "Open",
+      "due_date": null,
+      "comments": "Owner identified but lacks due date and milestone linkage.",
+      "areas_to_improve": [
+        "Set deadlines and target milestones for RFP closure.",
+        "Define partner responsibilities and attach relevant documentation.",
+        "Include decision gate for the next steps."
+      ],
+      "rating": "Poor"
+    }
+  ],
+  "actions_metrics": {
+    "metrics_summary": {
+      "section_title": "METRICS",
+      "total_score": 1,
+      "total_questions": 5,
+      "average_score": 0.2,
+      "evaluation": "Poor"
+    },
+    "detailed_metrics": {
+      "question_1": {
+        "question": "Are there more than five actions articulate here?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_2": {
+        "question": "Does EVERY Action \"Scheduled\" or \"Pending\" have a Due Date in the future associated with it?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_3": {
+        "question": "Does any Action have a valid Due Date in the future?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_4": {
+        "question": "Are there any actions with a valid Due Date in the past, and are all of those actions in ‘Complete’ status?",
+        "answer": "No",
+        "score": 0
+      },
+      "question_5": {
+        "question": "Does EVERY Action have a Vendor Owner associated with it in these fields?",
+        "answer": "Yes",
+        "score": 1
+      }
+    }
+  },
+  "data_quality_warnings": [
+    "Strategic Priorities: Customer Owner fields are N/A.",
+    "No measurable KPIs, baselines, or targets defined for priorities.",
+    "Initiatives lack use cases and partner alignment.",
+    "Use Cases section is missing.",
+    "Actions lack deadlines or milestones.",
+    "Partners are not mapped to specific initiatives.",
+    "Sales play 'D2C' lacks detailed linkage to the solution solutions.",
+    "Naming inconsistencies in GTM fields."
+  ]
+}

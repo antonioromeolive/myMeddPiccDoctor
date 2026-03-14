@@ -1,0 +1,7 @@
+{
+  "terminal.integrated.env.windows": {
+
+    "OLLAMA_API_BASE":"http://romeoai:11434"
+    
+  }
+}
