@@ -14,8 +14,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak, 
-                                 Table, TableStyle, Image)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak,
+                                 Table, TableStyle, Image, KeepTogether)
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.pdfgen import canvas
 from reportlab.graphics.shapes import Drawing, Circle, Wedge, String, Rect
@@ -59,7 +59,8 @@ class ReportConfig:
             'areas_to_improve': True,
             'examples': True,
             'qa_assessment': True,
-            'score_visualization': True
+            'score_visualization': True,
+            'original_text': True
         }
         
         # Executive summary components
@@ -254,14 +255,14 @@ class VisualizationFactory:
             drawing.add(Circle(size/2, size/2, size/2.5 - 20,
                               fillColor=colors.white, strokeColor=None))
             
-            # Score text
-            score_text = String(size/2, size/2 + 10, f"{int(score)}",
-                               fontSize=36, fillColor=gauge_color,
+            # Percentage text
+            pct_text = String(size/2, size/2 + 15, f"{percentage:.0f}%",
+                               fontSize=36, fillColor=colors.HexColor('#1a3c6e'),
                                textAnchor='middle', fontName='Helvetica-Bold')
-            drawing.add(score_text)
-            
-            # Max score text
-            max_text = String(size/2, size/2 - 15, f"/ {int(max_score)}",
+            drawing.add(pct_text)
+
+            # Score / Max text
+            max_text = String(size/2, size/2 - 15, f"{int(score)} / {int(max_score)}",
                              fontSize=14, fillColor=colors.HexColor('#666666'),
                              textAnchor='middle', fontName='Helvetica')
             drawing.add(max_text)
@@ -389,40 +390,40 @@ class MEDDPICCReport:
         self.styles.add(ParagraphStyle(
             name='SectionHeader',
             parent=self.styles['Heading2'],
-            fontSize=24,
+            fontSize=18,
             textColor=colors.HexColor('#667eea'),
-            spaceAfter=15,
-            spaceBefore=20,
+            spaceAfter=8,
+            spaceBefore=10,
             fontName='Helvetica-Bold'
         ))
-        
+
         self.styles.add(ParagraphStyle(
             name='CardTitle',
             parent=self.styles['Heading3'],
-            fontSize=14,
+            fontSize=12,
             textColor=colors.HexColor('#1a1a1a'),
-            spaceAfter=10,
+            spaceAfter=6,
             fontName='Helvetica-Bold'
         ))
-        
+
         # Body styles
         self.styles.add(ParagraphStyle(
             name='CustomBody',
             parent=self.styles['BodyText'],
-            fontSize=11,
+            fontSize=10,
             textColor=colors.HexColor('#333333'),
-            spaceAfter=10,
+            spaceAfter=6,
             alignment=TA_JUSTIFY,
-            leading=16
+            leading=13
         ))
-        
+
         self.styles.add(ParagraphStyle(
             name='ImprovementItem',
             parent=self.styles['BodyText'],
-            fontSize=10,
+            fontSize=9,
             textColor=colors.HexColor('#555555'),
             leftIndent=20,
-            spaceAfter=5,
+            spaceAfter=4,
             bulletIndent=10
         ))
         
@@ -513,7 +514,7 @@ class MEDDPICCReport:
         
         details_data = [
             ['Opportunity Code', DataNormalizer.safe_get(self.data, 'opportunity_code', 'N/A')],
-            ['Overall Score', f"{total_score} / {max_score}"],
+            ['Overall Score', f"{(total_score / max_score * 100):.0f}% ({total_score} / {max_score})" if max_score > 0 else f"{total_score} / {max_score}"],
             ['Closing Probability', f"{int(probability)}%" if probability > 0 else 'N/A'],
             ['Rating', escape(str(rating).upper())],
             ['Report Date', datetime.now().strftime('%B %d, %Y')]
@@ -544,7 +545,7 @@ class MEDDPICCReport:
         
         title = Paragraph("Executive Summary", self.styles['SectionHeader'])
         self.story.append(title)
-        self.story.append(Spacer(1, 0.3*inch))
+        self.story.append(Spacer(1, 0.15*inch))
         
         # Overall score and assessment
         overall_score = DataNormalizer.safe_get(self.data, 'overall_score', {})
@@ -572,7 +573,7 @@ class MEDDPICCReport:
                 ('ALIGN', (0, 0), (0, 0), 'CENTER'),
             ]))
             self.story.append(summary_table)
-            self.story.append(Spacer(1, 0.3*inch))
+            self.story.append(Spacer(1, 0.15*inch))
 
         # Probability section (new - right after overall score)
         if self.config.executive_components['probability_section']:
@@ -629,7 +630,7 @@ class MEDDPICCReport:
                         ('ALIGN', (0, 0), (0, 0), 'CENTER'),
                     ]))
                     self.story.append(probability_table)
-                    self.story.append(Spacer(1, 0.3*inch))
+                    self.story.append(Spacer(1, 0.15*inch))
 
         # Close Plan Assessment
         if self.config.executive_components['close_plan_assessment']:
@@ -641,9 +642,8 @@ class MEDDPICCReport:
                 self.story.append(close_plan_title)
                 close_plan_para = Paragraph(close_plan, self.styles['CustomBody'])
                 self.story.append(close_plan_para)
-                self.story.append(Spacer(1, 0.3*inch))
-                self.story.append(PageBreak())
-                
+                self.story.append(Spacer(1, 0.15*inch))
+
         # Metrics table - commented out as in original
         if self.config.executive_components['metrics_table']:
             percentage = (score / max_score * 100) if max_score > 0 else 0
@@ -718,7 +718,18 @@ class MEDDPICCReport:
             if comments and str(comments).strip():
                 card_elements.append(Paragraph(str(comments), self.styles['CustomBody']))
                 card_elements.append(Spacer(1, 0.1*inch))
-        
+
+        # Original Text (from opportunity source data)
+        if self.config.meddpicc_components.get('original_text', False):
+            original_text = DataNormalizer.safe_get(item, 'original_text', '')
+            if original_text and str(original_text).strip() and str(original_text).strip() != 'N/A':
+                original_text_escaped = escape(str(original_text))
+                card_elements.append(Paragraph("<b>Original Text:</b>", self.styles['CardTitle']))
+                card_elements.append(Paragraph(
+                    f"<i><font color='#555555'>{original_text_escaped}</font></i>",
+                    self.styles['CustomBody']))
+                card_elements.append(Spacer(1, 0.1*inch))
+
         # QA Assessment
         if self.config.meddpicc_components['qa_assessment']:
             qa_assessment = DataNormalizer.ensure_list(DataNormalizer.safe_get(item, 'qa_assessment', []))
@@ -774,14 +785,24 @@ class MEDDPICCReport:
                                 # Separate line for example
                                 card_elements.append(Paragraph(f"<i>{example_text}</i>", self.styles['ExampleText']))
         
-        # Create table for card
-        card_table = Table([[card_elements]], colWidths=[6.5*inch], splitByRow=True)
-        card_table.setStyle(TableStyle([
+        # Create table for card - each element in its own row so the table can
+        # split across pages when the content is taller than a single page frame.
+        card_data = [[elem] for elem in card_elements]
+        card_table = Table(card_data, colWidths=[6.5*inch], splitByRow=True)
+        card_style = [
             ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#e0e0e0')),
             ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#ffffff')),
-            ('PADDING', (0, 0), (-1, -1), 15),
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-        ]))
+            # Padding: left/right on all cells, top only on first, bottom only on last
+            ('LEFTPADDING', (0, 0), (-1, -1), 15),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 15),
+            ('TOPPADDING', (0, 0), (0, 0), 15),
+            ('BOTTOMPADDING', (0, -1), (-1, -1), 15),
+            # Minimal vertical padding on inner rows to preserve original spacing
+            ('TOPPADDING', (0, 1), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -2), 0),
+        ]
+        card_table.setStyle(TableStyle(card_style))
         
         return card_table
     
@@ -792,7 +813,7 @@ class MEDDPICCReport:
         
         title = Paragraph("MEDDPICC Analysis", self.styles['SectionHeader'])
         self.story.append(title)
-        self.story.append(Spacer(1, 0.2*inch))
+        self.story.append(Spacer(1, 0.12*inch))
         
         meddpicc_items = DataNormalizer.ensure_list(
             DataNormalizer.safe_get(self.data, 'MEDDPICC', [])
@@ -806,8 +827,8 @@ class MEDDPICCReport:
         for item in meddpicc_items:
             if isinstance(item, dict):
                 card = self.create_component_card(item)
-                self.story.append(card)
-                self.story.append(Spacer(1, 0.2*inch))
+                self.story.append(KeepTogether(card))
+                self.story.append(Spacer(1, 0.12*inch))
         
         self.story.append(PageBreak())
     
@@ -818,23 +839,23 @@ class MEDDPICCReport:
         
         title = Paragraph("The 3 WHYs", self.styles['SectionHeader'])
         self.story.append(title)
-        self.story.append(Spacer(1, 0.2*inch))
+        self.story.append(Spacer(1, 0.12*inch))
         
         whys_data = DataNormalizer.safe_get(self.data, '3WHYs', {})
         
         if isinstance(whys_data, dict) and whys_data:
             # Show parent 3WHYs summary card
             card = self.create_component_card(whys_data)
-            self.story.append(card)
-            self.story.append(Spacer(1, 0.2*inch))
-            
+            self.story.append(KeepTogether(card))
+            self.story.append(Spacer(1, 0.12*inch))
+
             # Show individual detail cards if they exist
             details = DataNormalizer.ensure_list(DataNormalizer.safe_get(whys_data, 'details', []))
             for detail_item in details:
                 if isinstance(detail_item, dict):
                     detail_card = self.create_component_card(detail_item)
-                    self.story.append(detail_card)
-                    self.story.append(Spacer(1, 0.2*inch))
+                    self.story.append(KeepTogether(detail_card))
+                    self.story.append(Spacer(1, 0.12*inch))
         else:
             self.story.append(Paragraph("No 3 WHYs data available.", self.styles['CustomBody']))
         
@@ -852,7 +873,7 @@ class MEDDPICCReport:
         
         title = Paragraph("Close Plan Analysis", self.styles['SectionHeader'])
         self.story.append(title)
-        self.story.append(Spacer(1, 0.2*inch))
+        self.story.append(Spacer(1, 0.12*inch))
         
         # Show overall close plan assessment if available
         if isinstance(close_plan_data, dict):
@@ -893,16 +914,23 @@ class MEDDPICCReport:
                         if area:
                             summary_elements.append(Paragraph(f"→ {area}", self.styles['ImprovementItem']))
                 
-                # Create summary card
-                summary_card = Table([[summary_elements]], colWidths=[6.5*inch])
-                summary_card.setStyle(TableStyle([
+                # Create summary card - multi-row to allow page splitting
+                summary_data = [[elem] for elem in summary_elements]
+                summary_card = Table(summary_data, colWidths=[6.5*inch], splitByRow=True)
+                summary_style = [
                     ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#e0e0e0')),
                     ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f9fafb')),
-                    ('PADDING', (0, 0), (-1, -1), 15),
                     ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                ]))
+                    ('LEFTPADDING', (0, 0), (-1, -1), 15),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 15),
+                    ('TOPPADDING', (0, 0), (0, 0), 15),
+                    ('BOTTOMPADDING', (0, -1), (-1, -1), 15),
+                    ('TOPPADDING', (0, 1), (-1, -1), 0),
+                    ('BOTTOMPADDING', (0, 0), (-1, -2), 0),
+                ]
+                summary_card.setStyle(TableStyle(summary_style))
                 self.story.append(summary_card)
-                self.story.append(Spacer(1, 0.3*inch))
+                self.story.append(Spacer(1, 0.15*inch))
         
         # Get close plan details/events
         details = DataNormalizer.ensure_list(DataNormalizer.safe_get(close_plan_data, 'details', []))
@@ -1027,7 +1055,7 @@ class MEDDPICCReport:
             
             # Add summary statistics
             if len(details) > 0:
-                self.story.append(Spacer(1, 0.2*inch))
+                self.story.append(Spacer(1, 0.12*inch))
                 
                 # Count statuses based on parsed comments
                 completed_count = 0
@@ -1088,7 +1116,7 @@ class MEDDPICCReport:
         
         title = Paragraph("Data Quality Report", self.styles['SectionHeader'])
         self.story.append(title)
-        self.story.append(Spacer(1, 0.2*inch))
+        self.story.append(Spacer(1, 0.12*inch))
         
         description = Paragraph(
             "<i>The following data quality issues were identified during the assessment. "
@@ -1096,7 +1124,7 @@ class MEDDPICCReport:
             self.styles['CustomBody']
         )
         self.story.append(description)
-        self.story.append(Spacer(1, 0.3*inch))
+        self.story.append(Spacer(1, 0.15*inch))
         
         # Create warning entries
         for i, warning in enumerate(warnings, 1):
@@ -1106,7 +1134,7 @@ class MEDDPICCReport:
                 self.story.append(warning_para)
                 self.story.append(Spacer(1, 0.15*inch))
         
-        self.story.append(Spacer(1, 0.3*inch))
+        self.story.append(Spacer(1, 0.15*inch))
         
         # Summary table
         warning_count = len(warnings)
@@ -1152,7 +1180,7 @@ class MEDDPICCReport:
             self.styles['CustomBody']
         )
         self.story.append(description)
-        self.story.append(Spacer(1, 0.2*inch))
+        self.story.append(Spacer(1, 0.12*inch))
         
         # Format and escape text
         data_text = escape(str(original_data))
@@ -1191,6 +1219,10 @@ class MEDDPICCReport:
             if self.config.sections['appendix']:
                 self.create_appendix_section()
             
+            # Remove trailing PageBreak to avoid an empty last page
+            while self.story and isinstance(self.story[-1], PageBreak):
+                self.story.pop()
+
             # Build PDF
             self.doc.build(
                 self.story,

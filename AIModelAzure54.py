@@ -18,8 +18,8 @@ class AIModelAzure54(AIModel):
 
     _IS_VISION_SUPPORTED:bool     = True
     _IS_AUDIO_SUPPORTED:bool      = False
-    _IS_REASONING_SUPPORTED:bool  = False
-    _HAS_REASONING_SUMMARY:bool   = False
+    _IS_REASONING_SUPPORTED:bool  = True
+    _HAS_REASONING_SUMMARY:bool   = True
     _REASONING_EFFORT        = rc.DEFAULT_REASONING_EFFORT
 
     #ONLY ONE OF THIS SHOULD BE TRUE AT A TIME

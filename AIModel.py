@@ -23,8 +23,8 @@ class AIModel(ABC):
     """
     AIModel is the super() of all models. Expected behaviour of each implementation:
     if the child class method is_configured() return false an error is raised in the constructor.
-    There is no fallback mechanism. the AIModelFactory MUST put the creation in a try/catch *or fail()
-    or check is_configured() before creating the model.
+    There is no fallback mechanism. The caller MUST put the creation in a try/catch or
+    check is_configured() before creating the model.
     """
     _PRICE_x_1000_PROMPTtokens:Decimal     = Decimal('0.0')
     _PRICE_x_1000_COMPLETIONtokens:Decimal = Decimal('0.0')

@@ -33,7 +33,7 @@ from AIModelAzure54 import AIModelAzure54
 from AIModelAzure4o import AIModelAzure4o
 
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
-from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa
+from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa, embed_original_text_in_sections
 from file_utils import clean_filename_simple, write_to_csv, read_and_clean_excel, get_qualified_filename, remap_dataframe_headers
 
 from data_utils import null_data_cleaner, get_empty_json
@@ -59,26 +59,26 @@ from rom_timer import start_timer, stop_timer, print_summary_timer
 
 SOURCE_DIR:str    = rc.OPPORTUNITIES_SOURCE_DIR
 REPORT_DIR:str    = rc.OPPORTUNITIES_REPORT_DIR
-USE_AI_VERSION:str = "AIModelAzure4o"
+USE_AI_VERSION:str = "AIModelAzure54"
 
 os.makedirs(REPORT_DIR, exist_ok=True)
 
 from checkOpportunities_PROMPT import system_prompt_v1, system_prompt_v2, system_prompt_v3, system_prompt_v4
 #change this t select the actual used prompt. the v1 is the "production" prompt, the others are variations for testing and comparison
-current_system_prompt: str = system_prompt_v1
+current_system_prompt: str = system_prompt_v4
 
 # Dictionary to store accounts
 opportunity_dict = {}
 
 def check_quit():
     """Check if 'q' key was pressed. Only works on Windows; returns False on other platforms."""
-    if sys.platform != "win32":
-        return False
-    if msvcrt.kbhit():
-        key = msvcrt.getch()
-        if key in [b'q', b'Q']:
-            return True
-    return False
+    result: bool = False
+    if sys.platform == "win32":
+        if msvcrt.kbhit():
+            key = msvcrt.getch()
+            if key in [b'q', b'Q']:
+                result = True
+    return result
 
 def update_opportunity(opportunity_code: str, account_name:str, account_code:str)->None:
     """
@@ -428,7 +428,7 @@ elif USE_AI_VERSION == "AIModelAzure4o":
 #ai_model = AIModelAzure51()
 #ai_model = AIModelAzure5()
 #ai_model = AIModelAzure4o()
-ai_model.set_user_defined_response_tokens(64000)
+ai_model.set_user_defined_response_tokens(32000)
 ai_model_name:str = ai_model.get_model_name()
 total_accounts = len(opportunity_dict)
 
@@ -606,7 +606,17 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         ai_reasoning: str = ai_model.get_last_reasoning_summary()
 
         ai_response = fix_json_if_wrong(ai_response)
-        stop_timer(f"1.6.1.2 AI Call to {ai_model_name}")
+        ai_elapsed = stop_timer(f"1.6.1.2 AI Call to {ai_model_name}")
+
+        # Log token usage and timing for this AI call
+        printColor(
+            f"   Tokens → prompt: {ai_model._last_call_prompt_tokens}, "
+            f"completion: {ai_model._last_call_response_tokens}, "
+            f"reasoning: {ai_model._last_call_reasoning_tokens}, "
+            f"total: {ai_model._last_call_total_tokens} | "
+            f"Elapsed: {ai_elapsed:.1f}s",
+            "yellow"
+        )
 
         # Validate and process AI response
         if ai_response and ai_response.strip() and is_valid_json(ai_response):
@@ -637,6 +647,22 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 current_json = update_meddpicc_with_qa(current_json, 'compelling_event', the_meddpicc_compelling_event)
                 current_json = update_meddpicc_with_qa(current_json, 'champion', the_meddpicc_champion)
                 current_json = update_meddpicc_with_qa(current_json, '3WHYs', the_3_whys)
+
+                # Embed original opportunity text into each scored section
+                original_texts = {
+                    'metrics': the_opportunity.metric,
+                    'economic_buyer': the_opportunity.economic_buyer,
+                    'decision_criteria': the_opportunity.decision_criteria,
+                    'decision_process': the_opportunity.decision_process,
+                    'procurement_process': the_opportunity.procurement_process,
+                    'identify_pain': the_opportunity.identify_pain,
+                    'compelling_event': the_opportunity.compelling_event,
+                    'champion': the_opportunity.champion,
+                    'why': the_opportunity.why_change,
+                    'why_now': the_opportunity.why_now,
+                    'why_us': the_opportunity.why_us,
+                }
+                current_json = embed_original_text_in_sections(current_json, original_texts)
 
                 if ai_reasoning and ai_reasoning.strip():
                     conversation.add_message(rc.ROLE_INTERNAL, ai_reasoning.strip(), msg_type=rc.AIC_TYPE_REASONING, is_sticky=False)

@@ -18,6 +18,11 @@ from typing import Any, Dict, List, Union
 import pandas as pd
 import html
 
+from qa_column_mapping import (
+    get_meddpicc_column_name, get_3whys_column_name,
+    get_all_meddpicc_qa_columns, get_all_3whys_qa_columns,
+)
+
 
 def remove_commas(text: str) -> str:
     """Remove all commas from text and replace with spaces."""
@@ -587,19 +592,16 @@ def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
                 if isinstance(manual_score, dict):
                     row[f'{prefix}_qa_percentage'] = str(manual_score.get('percentage', -1))
 
-                # Q&A assessment - questions become column names
+                # Q&A assessment - use stable column IDs from qa_column_mapping
                 qa_assessment = item.get('qa_assessment', [])
                 if isinstance(qa_assessment, list):
                     for qa in qa_assessment:
                         if isinstance(qa, dict) and 'question' in qa and 'answer' in qa:
-                            # Simplify question for column name
                             question = qa['question']
-                            # Create a shorter column name by removing common words
-                            short_question = question.replace('?', '').replace("'", '')
-                            short_question = short_question[:50] if len(short_question) > 50 else short_question
                             answer = remove_commas(qa['answer'])
-                            column_name = f'{prefix}_qa_{short_question}'
-                            row[column_name] = answer
+                            column_name = get_meddpicc_column_name(section_id, question)
+                            if column_name:
+                                row[column_name] = answer
 
     # ===== 5. 3WHYs SECTION =====
     whys_data = data.get('3WHYs', {})
@@ -633,8 +635,8 @@ def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
         if isinstance(manual_score, dict):
             row['3whys_qa_percentage'] = str(manual_score.get('percentage', 0))
 
-        # Individual WHY scores and details from details array
-        details = whys_data.get('details', [])
+        # Individual WHY scores and details from subsections array
+        details = whys_data.get('details', whys_data.get('subsections', []))
         if isinstance(details, list):
             for detail in details:
                 if isinstance(detail, dict):
@@ -661,18 +663,16 @@ def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
                         joined_examples = ' | '.join(remove_commas(e) for e in examples if e)
                         row[f'3whys_{detail_id}_examples'] = joined_examples
 
-        # 3WHYs Q&A assessment
+        # 3WHYs Q&A assessment - use stable column IDs from qa_column_mapping
         qa_assessment = whys_data.get('qa_assessment', [])
         if isinstance(qa_assessment, list):
             for qa in qa_assessment:
                 if isinstance(qa, dict) and 'question' in qa and 'answer' in qa:
-                    # Simplify question for column name
                     question = qa['question']
-                    short_question = question.replace('?', '').replace("'", '')
-                    short_question = short_question[:50] if len(short_question) > 50 else short_question
                     answer = remove_commas(qa['answer'])
-                    column_name = f'3whys_qa_{short_question}'
-                    row[column_name] = answer
+                    column_name = get_3whys_column_name(question)
+                    if column_name:
+                        row[column_name] = answer
 
     # ===== 6. CLOSE_PLAN SECTION (WITHOUT DETAILS) =====
     close_plan = data.get('CLOSE_PLAN', {})
@@ -796,7 +796,41 @@ def write_to_csv(json_data: Union[str, Dict], output_filename: str,
         json_header:list[str] = []
         csv_header:list[str] = []
 
-        json_header:list[str]=['opportunity_name', 'opportunity_code', 'account_name', 'account_code', 'overall_score', 'overall_max', 'overall_rating', 'overall_assessment', 'close_plan_assessment', 'probability_score', 'probability_max', 'probability_rationale', 'what_will_increase_probability_assessment', 'MEDDPICC_metrics_score', 'MEDDPICC_metrics_max', 'MEDDPICC_metrics_comments', 'MEDDPICC_metrics_areas_to_improve', 'MEDDPICC_metrics_examples', 'MEDDPICC_metrics_qa_percentage', 'MEDDPICC_metrics_qa_Are the customers KPIs or metrics specific and mea', 'MEDDPICC_metrics_qa_If the previous question is a yes is there more th', 'MEDDPICC_metrics_qa_Is the target improvement clearly defined (e.g. %r', 'MEDDPICC_metrics_qa_Is the potential ROI of the solution documented an', 'MEDDPICC_metrics_qa_Are metrics used as differentiators in the **Why A', 'MEDDPICC_economic_buyer_score', 'MEDDPICC_economic_buyer_max', 'MEDDPICC_economic_buyer_comments', 'MEDDPICC_economic_buyer_areas_to_improve', 'MEDDPICC_economic_buyer_examples', 'MEDDPICC_economic_buyer_qa_percentage', 'MEDDPICC_economic_buyer_qa_Is the Economic Buyer identified and their role co', 'MEDDPICC_economic_buyer_qa_Are the buyers personal priorities or concerns cap', 'MEDDPICC_decision_criteria_score', 'MEDDPICC_decision_criteria_max', 'MEDDPICC_decision_criteria_comments', 'MEDDPICC_decision_criteria_areas_to_improve', 'MEDDPICC_decision_criteria_examples', 'MEDDPICC_decision_criteria_qa_percentage', 'MEDDPICC_decision_criteria_qa_Are the evaluation criteria listed and assigned re', 'MEDDPICC_decision_criteria_qa_Are both mandatory and preferred criteria flagged ', 'MEDDPICC_decision_criteria_qa_Are all decision criteria clear and complete and c', 'MEDDPICC_decision_criteria_qa_Is the criteria list aligned with the **Why do Any', 'MEDDPICC_decision_process_score', 'MEDDPICC_decision_process_max', 'MEDDPICC_decision_process_comments', 'MEDDPICC_decision_process_areas_to_improve', 'MEDDPICC_decision_process_examples', 'MEDDPICC_decision_process_qa_percentage', 'MEDDPICC_decision_process_qa_Is there a clear step-by-step outline of the decis', 'MEDDPICC_decision_process_qa_Are major approval milestones and dependencies cal', 'MEDDPICC_decision_process_qa_Is the decision process owner named', 'MEDDPICC_decision_process_qa_Are blockers and bottlenecks or potential process ', 'MEDDPICC_decision_process_qa_Is timing for each phase agreed upfront and consid', 'MEDDPICC_procurement_process_score', 'MEDDPICC_procurement_process_max', 'MEDDPICC_procurement_process_comments', 'MEDDPICC_procurement_process_areas_to_improve', 'MEDDPICC_procurement_process_examples', 'MEDDPICC_procurement_process_qa_percentage', 'MEDDPICC_procurement_process_qa_Is the legal/procurement/contracting process descr', 'MEDDPICC_procurement_process_qa_Are legal/procurement requirements and responsible', 'MEDDPICC_procurement_process_qa_Are administrative and policy and/or compliance re', 'MEDDPICC_procurement_process_qa_Is the timing for the paper process included in th', 'MEDDPICC_procurement_process_qa_Are hurdles or risks (e.g. compliance or signature', 'MEDDPICC_identify_pain_score', 'MEDDPICC_identify_pain_max', 'MEDDPICC_identify_pain_comments', 'MEDDPICC_identify_pain_areas_to_improve', 'MEDDPICC_identify_pain_examples', 'MEDDPICC_identify_pain_qa_percentage', 'MEDDPICC_identify_pain_qa_Is the pain statement specific and quantified and ', 'MEDDPICC_identify_pain_qa_Is the sense of urgency agreed upon and documented', 'MEDDPICC_identify_pain_qa_Are the impact and consequences of **no change** d', 'MEDDPICC_identify_pain_qa_Is pain linked directly to prioritized business ob', 'MEDDPICC_compelling_event_score', 'MEDDPICC_compelling_event_max', 'MEDDPICC_compelling_event_comments', 'MEDDPICC_compelling_event_areas_to_improve', 'MEDDPICC_compelling_event_examples', 'MEDDPICC_compelling_event_qa_percentage', 'MEDDPICC_compelling_event_qa_Is a specific and time-bound event or deadline cle', 'MEDDPICC_compelling_event_qa_Has the prospect or buyer articulated the conseque', 'MEDDPICC_compelling_event_qa_Is there clear evidence that this event is recogni', 'MEDDPICC_compelling_event_qa_Has the timeline for this event been integrated in', 'MEDDPICC_compelling_event_qa_Does the MEDDPICC qualification reference the comp', 'MEDDPICC_champion_score', 'MEDDPICC_champion_max', 'MEDDPICC_champion_comments', 'MEDDPICC_champion_areas_to_improve', 'MEDDPICC_champion_examples', 'MEDDPICC_champion_qa_percentage', 'MEDDPICC_champion_qa_Is a champion identified by name and title and rol', 'MEDDPICC_champion_qa_Is the champion level of influence and support des', '3whys_score', '3whys_max', '3whys_comments', '3whys_areas_to_improve', '3whys_examples', '3whys_qa_percentage', '3whys_why_score', '3whys_why_comments', '3whys_why_areas_to_improve', '3whys_why_examples', '3whys_why_now_score', '3whys_why_now_comments', '3whys_why_now_areas_to_improve', '3whys_why_now_examples', '3whys_why_solution_fit_score', '3whys_why_us_comments', '3whys_why_us_areas_to_improve', '3whys_why_us_examples', '3whys_qa_Why Change - Is there a quantified business pain o', '3whys_qa_Why Now - Is there a time-bound trigger (e.g. plan', '3whys_qa_Why Us - Do the key decision-makers agree tha', '3whys_qa_Why Us - Are solution differentiators relevant', 'close_plan_score', 'close_plan_max', 'close_plan_comments', 'close_plan_areas_to_improve', 'close_plan_examples', 'data_quality_warnings']
+        # Build header dynamically: fixed columns + stable Q&A columns from qa_column_mapping
+        _meddpicc_sections = [
+            'metrics', 'economic_buyer', 'decision_criteria', 'decision_process',
+            'procurement_process', 'identify_pain', 'compelling_event', 'champion',
+        ]
+        _meddpicc_per_section = []
+        for _sec in _meddpicc_sections:
+            _prefix = f'MEDDPICC_{_sec}'
+            _meddpicc_per_section.extend([
+                f'{_prefix}_score', f'{_prefix}_max', f'{_prefix}_comments',
+                f'{_prefix}_areas_to_improve', f'{_prefix}_examples',
+                f'{_prefix}_qa_percentage',
+            ])
+            # Append stable Q&A columns for this section
+            from qa_column_mapping import MEDDPICC_QA
+            for _col_id, _ in MEDDPICC_QA.get(_sec, []):
+                _meddpicc_per_section.append(f'MEDDPICC_{_sec}_qa_{_col_id}')
+
+        json_header:list[str] = [
+            'opportunity_name', 'opportunity_code', 'account_name', 'account_code',
+            'overall_score', 'overall_max', 'overall_rating', 'overall_assessment',
+            'close_plan_assessment',
+            'probability_score', 'probability_max', 'probability_rationale',
+            'what_will_increase_probability_assessment',
+        ] + _meddpicc_per_section + [
+            '3whys_score', '3whys_max', '3whys_comments', '3whys_areas_to_improve',
+            '3whys_examples', '3whys_qa_percentage',
+            '3whys_why_score', '3whys_why_comments', '3whys_why_areas_to_improve', '3whys_why_examples',
+            '3whys_why_now_score', '3whys_why_now_comments', '3whys_why_now_areas_to_improve', '3whys_why_now_examples',
+            '3whys_why_us_score', '3whys_why_us_comments', '3whys_why_us_areas_to_improve', '3whys_why_us_examples',
+        ] + get_all_3whys_qa_columns() + [
+            'close_plan_score', 'close_plan_max', 'close_plan_comments',
+            'close_plan_areas_to_improve', 'close_plan_examples',
+            'data_quality_warnings',
+        ]
 
         #sprint("\n*** HEADER OF THE CSV ************")
         csv_header = clean_json_header_for_csv(json_header)

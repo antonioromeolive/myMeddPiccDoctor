@@ -34,6 +34,62 @@ def add_original_opportunity_data(json_data, original_data_string):
     
     return data
 
+
+def embed_original_text_in_sections(json_data, original_texts: dict):
+    """
+    Embed 'original_text' into each MEDDPICC and 3WHYs section of the JSON.
+
+    Parameters:
+    -----------
+    json_data : dict or str
+        The JSON data (AI response with MEDDPICC/3WHYs sections)
+    original_texts : dict
+        Mapping of section id -> original text from the opportunity.
+        E.g. {'metrics': 'RFP to be launched...', 'economic_buyer': 'Patrick...',
+               'why': '...', 'why_now': '...', 'why_us': '...'}
+
+    Returns:
+    --------
+    str
+        Updated JSON string with 'original_text' added to each matching section.
+    """
+    if isinstance(json_data, str):
+        data = json.loads(json_data)
+    elif isinstance(json_data, dict):
+        data = json_data.copy()
+    else:
+        raise TypeError("json_data must be either a JSON string or a dictionary")
+
+    # Embed in MEDDPICC sections
+    if 'MEDDPICC' in data and isinstance(data['MEDDPICC'], list):
+        for section in data['MEDDPICC']:
+            if isinstance(section, dict):
+                section_id = section.get('id', '')
+                if section_id in original_texts:
+                    section['original_text'] = str(original_texts[section_id]) if original_texts[section_id] else 'N/A'
+
+    # Embed in 3WHYs sections
+    if '3WHYs' in data:
+        whys = data['3WHYs']
+        if isinstance(whys, dict):
+            # Check for details array (subsections)
+            for key, value in whys.items():
+                if isinstance(value, list):
+                    for section in value:
+                        if isinstance(section, dict):
+                            section_id = section.get('id', '')
+                            if section_id in original_texts:
+                                section['original_text'] = str(original_texts[section_id]) if original_texts[section_id] else 'N/A'
+        elif isinstance(whys, list):
+            for section in whys:
+                if isinstance(section, dict):
+                    section_id = section.get('id', '')
+                    if section_id in original_texts:
+                        section['original_text'] = str(original_texts[section_id]) if original_texts[section_id] else 'N/A'
+
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
 def update_meddpicc_with_qa(json_data, section_name, qa_string):
     """
     Updates a MEDDPICC JSON with Q&A data and manual scoring.
@@ -71,25 +127,41 @@ def update_meddpicc_with_qa(json_data, section_name, qa_string):
     total_questions = 0
     
     # Pattern to match both formats:
-    # - "number) question text? Answer" 
+    # - "number) question text? Answer"
     # - "number) label: Answer"
-    pattern = r'(\d+)\)\s*(.+?)[\?:]\s*(Yes|No)'
-    matches = re.findall(pattern, qa_string, re.IGNORECASE)
-    
-    for match in matches:
+    # First try to capture Yes/No answers, then fall back to any text answer
+    pattern_yesno = r'(\d+)\)\s*(.+?)[\?:]\s*(Yes|No)'
+    pattern_any = r'(\d+)\)\s*(.+?)[\?:]\s*(.+?)(?=\s*\d+\)|$)'
+
+    matches_yesno = re.findall(pattern_yesno, qa_string, re.IGNORECASE)
+    matched_nums = {m[0] for m in matches_yesno}
+
+    # Get any-text matches for questions not captured by Yes/No pattern
+    matches_any = re.findall(pattern_any, qa_string, re.IGNORECASE | re.DOTALL)
+
+    for match in matches_yesno:
         question_num, question_text, answer = match
         total_questions += 1
-        
+
         # Normalize answer to Yes/No
         answer_normalized = "Yes" if answer.lower() == "yes" else "No"
-        
+
         if answer_normalized == "Yes":
             yes_count += 1
-        
+
         qa_pairs.append({
             "question": question_text.strip() + "?",
             "answer": answer_normalized
         })
+
+    # Add non-Yes/No answers as text (don't count toward yes/no scoring)
+    for match in matches_any:
+        question_num, question_text, answer = match
+        if question_num not in matched_nums:
+            qa_pairs.append({
+                "question": question_text.strip() + "?",
+                "answer": answer.strip().replace(',', ' ')
+            })
     
     # Calculate percentage
     percentage = (yes_count / total_questions * 100) if total_questions > 0 else 0

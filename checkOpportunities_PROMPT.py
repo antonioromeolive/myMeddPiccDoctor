@@ -218,9 +218,8 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "max": 10,
         "comments": "string",                     - <= 600 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
         "areas_to_improve": "array of strings",
-        "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive           
-        [
-        "details": [   
+        "examples": "array of strings",           - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+        "details": [                               - IMPORTANT: "details" MUST be nested INSIDE the "3WHYs" object, not at the top level
             {
                 "id": "why",
                 "name": "Why",
@@ -228,8 +227,8 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
                 "areas_to_improve": "array of strings",
-                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive            
-            }, 
+                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+            },
             {
                 "id": "why_now",
                 "name": "Why Now",
@@ -237,19 +236,18 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
                 "areas_to_improve": "array of strings",
-                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive          
-            }, 
+                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+            },
             {
                 "id": "why_us",
                 "name": "Why Us",
                 "score": "integer (range 0-10)",
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
-                "areas_to_improve": "array of strings",                
+                "areas_to_improve": "array of strings",
                 "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
 
             }
-            ]
         ]
     },
   "CLOSE_PLAN": {
@@ -259,9 +257,8 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "max": 10,
         "comments": "string",                     - <= 600 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
         "areas_to_improve": "array of strings",
-        "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive           
-        [
-        "details": [   
+        "examples": "array of strings",           - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+        "details": [                               - IMPORTANT: "details" MUST be nested INSIDE the "CLOSE_PLAN" object, not at the top level
             {
                 "id":"Close Event ID",                    - <= first Event
                 "name":"Close Event Name",
@@ -284,13 +281,12 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "name":"Close Event Name",
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: POSITIVE: followed by some text (what is working). TO_REVIEW: followed by some text (what is not working)
                 "areas_to_improve": "string",
-                "examples": "string"                      - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive            
+                "examples": "string"                      - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
             }
-            ]
         ]
     },
 
-    
+
   "data_quality_warnings": "array of strings" - (IGNORE ACCOUNT NAME AND CODE not present, do NOT include in this section)
 }
 
@@ -303,6 +299,7 @@ Hard rules:
 4) If a value is unknown, use null or an empty container per schema (not text like "N/A").
 5) Before responding, self-parse your JSON mentally and fix any errors so it is parseable by a standard JSON parser.
 6) The top-level value MUST be a JSON object (starting with '{'), NEVER a JSON array (starting with '['). Do NOT wrap the response in an array or append extra arrays/objects outside the main object. All warnings go inside the "data_quality_warnings" key.
+7) The "details" array MUST be nested INSIDE its parent object ("3WHYs" or "CLOSE_PLAN"), never at the top level.
 
 *** IF INSTEAD OF PASSING YOU A JSON I ASK A QUESTION JUST RESPOND TO THE QUESTION.
 
@@ -489,8 +486,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "max": 10,
         "comments": "string (<= 600 characters)",
         "areas_to_improve": "array of strings",
-        [
-        "details": [   
+        "details": [                               - IMPORTANT: "details" MUST be nested INSIDE the "3WHYs" object, not at the top level
             {
                 "id": "why",
                 "name": "Why",
@@ -498,7 +494,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string (<= 600 characters)",
                 "areas_to_improve": "array of strings"
-            }, 
+            },
             {
                 "id": "why_now",
                 "name": "Why Now",
@@ -506,7 +502,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string (<= 600 characters)",
                 "areas_to_improve": "array of strings"
-            }, 
+            },
             {
                 "id": "why_us",
                 "name": "Why Us",
@@ -515,7 +511,6 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "comments": "string (<= 600 characters)",
                 "areas_to_improve": "array of strings"
             }
-            ]
         ]
     },
 
@@ -531,6 +526,7 @@ Hard rules:
 4) If a value is unknown, use null or an empty container per schema (not text like "N/A").
 5) Before responding, self-parse your JSON mentally and fix any errors so it is parseable by a standard JSON parser.
 6) The top-level value MUST be a JSON object (starting with '{'), NEVER a JSON array (starting with '['). Do NOT wrap the response in an array or append extra arrays/objects outside the main object. All warnings go inside the "data_quality_warnings" key.
+7) The "details" array MUST be nested INSIDE its parent object ("3WHYs" or "CLOSE_PLAN"), never at the top level.
 
 """
 
@@ -748,9 +744,8 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "max": 10,
         "comments": "string",                     - <= 600 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
         "areas_to_improve": "array of strings",
-        "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive           
-        [
-        "details": [   
+        "examples": "array of strings",           - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+        "details": [                               - IMPORTANT: "details" MUST be nested INSIDE the "3WHYs" object, not at the top level
             {
                 "id": "why",
                 "name": "Why",
@@ -758,8 +753,8 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
                 "areas_to_improve": "array of strings",
-                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive            
-            }, 
+                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+            },
             {
                 "id": "why_now",
                 "name": "Why Now",
@@ -767,19 +762,17 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
                 "areas_to_improve": "array of strings",
-                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive          
-            }, 
+                "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+            },
             {
                 "id": "why_us",
                 "name": "Why Us",
                 "score": "integer (range 0-10)",
                 "max": 10,
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
-                "areas_to_improve": "array of strings",                
+                "areas_to_improve": "array of strings",
                 "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
-
             }
-            ]
         ]
     },
   "CLOSE_PLAN": {
@@ -789,16 +782,15 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "max": 10,
         "comments": "string",                     - <= 600 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
         "areas_to_improve": "array of strings",
-        "examples": "array of strings"            - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive           
-        [
-        "details": [   
+        "examples": "array of strings",           - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+        "details": [                               - IMPORTANT: "details" MUST be nested INSIDE the "CLOSE_PLAN" object, not at the top level
             {
                 "id":"Close Event ID",                    - <= first Event
                 "name":"Close Event Name",
                 "comments": "string",                     - <= 400 characters in total, TWO paragraphs, concise: WHAT IS WORKING: followed by some text. WHAT IS NOT WORKING: followed by some text
                 "areas_to_improve": "string",
-                "examples": "string"                      - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive            
-            }, 
+                "examples": "string"                      - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive
+            },
             {
                 "id":"Close Event ID",                    - <= second event
                 "name":"Close Event Name",
@@ -816,11 +808,10 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
                 "areas_to_improve": "string",
                 "examples": "string"                      - <= One realistic example of a sentence for each areas_to_improve as it should be written by an expert account executive            
             }
-            ]
         ]
     },
 
-    
+
   "data_quality_warnings": "array of strings" - (IGNORE ACCOUNT NAME AND CODE not present, do NOT include in this section)
 }
 
@@ -833,6 +824,7 @@ Hard rules:
 4) If a value is unknown, use null or an empty container per schema (not text like "N/A").
 5) Before responding, self-parse your JSON mentally and fix any errors so it is parseable by a standard JSON parser.
 6) The top-level value MUST be a JSON object (starting with '{'), NEVER a JSON array (starting with '['). Do NOT wrap the response in an array or append extra arrays/objects outside the main object. All warnings go inside the "data_quality_warnings" key.
+7) The "details" array MUST be nested INSIDE its parent object ("3WHYs" or "CLOSE_PLAN"), never at the top level.
 
 *** IF INSTEAD OF PASSING YOU A JSON I ASK A QUESTION JUST RESPOND TO THE QUESTION.
 
