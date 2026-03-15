@@ -31,8 +31,6 @@ deprecated/*
 *.log
 samples/*
 .trunk/*
-company_logo.png
-solution_consulting.png
 debug.log
 PERSONAL.properties
 

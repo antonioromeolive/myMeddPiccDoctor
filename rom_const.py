@@ -19,6 +19,17 @@ _cfg.read(_CONFIG_FILE, encoding="utf-8")
 def _get(section: str, key: str, default: str) -> str:
     return _cfg.get(section, key, fallback=default)
 
+def _load_header_mapping(config_file: str) -> dict:
+    """Load header remapping from [header_mapping] section, preserving case.
+    Returns dict {code_name: excel_name} e.g. {'Why_Us_c__c': 'Why_ANYONE_c__c'}.
+    """
+    case_cfg = configparser.RawConfigParser()
+    case_cfg.optionxform = str  # preserve case for header names
+    case_cfg.read(config_file, encoding="utf-8")
+    if case_cfg.has_section("header_mapping"):
+        return dict(case_cfg.items("header_mapping"))
+    return {}
+
 def reload_config(config_file: str) -> None:
     """Re-read configuration from an alternative properties file.
     Call this early (before the module-level constants are used) to
@@ -31,7 +42,7 @@ def reload_config(config_file: str) -> None:
     global ACCOUNT_PLAN_SOURCE_DIR, ACCOUNT_PLAN_REPORT_DIR, SOURCE_STRATEGIC_PRIORITIES
     global SOURCE_RELATIONSHIP_MAP, SOURCE_ACTIONS, SOURCE_INITIATIVES, SOURCE_PARTNERS
     global PARSED_ACCOUNT_CSV_DUMP, ACCOUNTLISTWITHMETRICFILENAME, ACCOUNT_WITHAIERRORS_FILEPATH
-    global SOURCE_USE_CASES, LOGO1, LOGO2
+    global SOURCE_USE_CASES, LOGO1, LOGO2, HEADER_MAPPING
 
     _CONFIG_FILE = config_file
     _cfg = configparser.ConfigParser()
@@ -62,6 +73,8 @@ def reload_config(config_file: str) -> None:
     LOGO1 = _get("branding", "LOGO1", "DATA/dummy_logo1.jpg")
     LOGO2 = _get("branding", "LOGO2", "DATA/dummy_logo2.png")
 
+    HEADER_MAPPING = _load_header_mapping(_CONFIG_FILE)
+
 #OPPORTUNITIES FILES
 OPPORTUNITIES_SOURCE_DIR:str    = _get("opportunities", "OPPORTUNITIES_SOURCE_DIR",    "DATA/sources.meddpicc")
 OPPORTUNITIES_REPORT_DIR:str    = _get("opportunities", "OPPORTUNITIES_REPORT_DIR",    "DATA/reports.meddpicc")
@@ -88,6 +101,9 @@ SOURCE_USE_CASES:str              = _get("accountplan", "SOURCE_USE_CASES",     
 #Branding
 LOGO1:str = _get("branding", "LOGO1", "DATA/dummy_logo1.jpg")
 LOGO2:str = _get("branding", "LOGO2", "DATA/dummy_logo2.png")
+
+#Header Mapping - remap Excel column names to code-expected names
+HEADER_MAPPING:dict = _load_header_mapping(_CONFIG_FILE)
 
 #model providers
 ALL_PROVIDERS:str         = "all"

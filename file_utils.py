@@ -442,6 +442,30 @@ def read_and_clean_excel(filepath, use_ftfy=False):
     return df
 
 
+def remap_dataframe_headers(df, header_mapping: dict):
+    """Rename DataFrame columns based on header_mapping {code_name: excel_name}.
+    If the Excel column matches excel_name, it is renamed to code_name.
+    Columns not in the mapping are left unchanged.
+
+    Args:
+        df: pandas DataFrame
+        header_mapping: dict mapping code-expected name -> actual Excel header name
+
+    Returns:
+        The DataFrame with renamed columns (modified in-place)
+    """
+    if not header_mapping:
+        return df
+    # Build reverse map: {excel_name: code_name}
+    rename_map = {}
+    for code_name, excel_name in header_mapping.items():
+        if excel_name in df.columns:
+            rename_map[excel_name] = code_name
+    if rename_map:
+        df.rename(columns=rename_map, inplace=True)
+    return df
+
+
 def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
     """
     Flatten opportunity JSON into a single row dictionary.

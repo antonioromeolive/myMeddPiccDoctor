@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Configuration file TEMPLATE for CheckAccountPlanV2
+# Configuration file TEMPLATE for MeddPiccChecker
 # Copy this file to "config.properties" and edit the values below.
 # config.properties is gitignored — your local settings will not be committed.
 # ---------------------------------------------------------------------------
@@ -51,3 +51,13 @@ SOURCE_USE_CASES = dummy_use_cases.xlsx
 LOGO1 = DATA/dummy_logo1.jpg
 # Secondary logo file (displayed in PDF reports)
 LOGO2 = DATA/dummy_logo2.png
+
+[header_mapping]
+# Remap Excel column headers to the names expected by the code.
+# Format: code_expected_name = actual_excel_header_name
+# Only add lines for headers that differ from the defaults.
+# Header names are case-sensitive.
+# Examples:
+# Why_Us_c__c = Why_ANYONE_c__c
+# Why_Change_c__c = Why_Change_ANYONE_c__c
+# Why_Now_c__c = Why_Now_ANYONE_c__c

@@ -35,7 +35,7 @@ from pathlib import Path
 
 import json
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
-from file_utils import clean_filename_simple, get_qualified_filename
+from file_utils import clean_filename_simple, get_qualified_filename, remap_dataframe_headers
 from data_utils import  get_empty_account_json
 
 from account_classes import StrategicPriority, Initiative, Partner, Account, Action, UseCase
@@ -182,6 +182,7 @@ def parse_strategic_priorities() -> None:
     printColor("Extracting PRIORITIES from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows = df.shape[0]
@@ -230,6 +231,7 @@ def parse_relationship_map() -> None:
     printColor("Extracting RELATIONSHIP MAPS from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows: int = df.shape[0]
@@ -282,6 +284,7 @@ def parse_actions() -> None:
     printColor("Extracting ACTIONS from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows: int = df.shape[0]
@@ -354,6 +357,7 @@ def parse_use_cases() -> None:
     printColor("Extracting USE CASES from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows: int = df.shape[0]
@@ -433,6 +437,7 @@ def parse_initiatives() -> None:
     printColor("Extracting INITIATIVES from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows = df.shape[0]
@@ -495,6 +500,7 @@ def parse_partners() -> None:
     printColor("Extracting PARTNERS from file.................: " + filepath, "yellow")
     #read the csv file
     df = pd.read_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows = df.shape[0]
@@ -591,6 +597,12 @@ try:
                 # Re-bind module-level variables that were set from rc before the reload
                 SOURCE_DIR = rc.ACCOUNT_PLAN_SOURCE_DIR
                 REPORT_DIR = rc.ACCOUNT_PLAN_REPORT_DIR
+                SOURCE_STRATEGIC_PRIORITIES = rc.SOURCE_STRATEGIC_PRIORITIES
+                SOURCE_RELATIONSHIP_MAP = rc.SOURCE_RELATIONSHIP_MAP
+                SOURCE_ACTIONS = rc.SOURCE_ACTIONS
+                SOURCE_USE_CASES = rc.SOURCE_USE_CASES
+                SOURCE_INITIATIVES = rc.SOURCE_INITIATIVES
+                SOURCE_PARTNERS = rc.SOURCE_PARTNERS
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -605,6 +617,8 @@ except getopt.error as err:
     printColor("Argument parsing error: " + str(err), "red")
     showHelp()
     os._exit(2)
+
+printColor(f"Configuration file: {os.path.abspath(rc._CONFIG_FILE)}", "cyan")
 
 
 
@@ -761,8 +775,8 @@ ai_model.set_user_defined_response_tokens(64000)
 ai_model_name:str = ai_model.get_model_name()
 total_accounts = len(accounts_dict)
 
-logo1 = "company_logo.jpg"  # Path to first logo (optional)
-logo2 = "solution_consulting.png"  # Path to second logo (optional)
+logo1:str = rc.LOGO1
+logo2:str = rc.LOGO2
 
 # Toggle sections on/off as needed
 REPORT_SECTIONS.update({

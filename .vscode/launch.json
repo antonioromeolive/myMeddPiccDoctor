@@ -5,6 +5,7 @@
     "version": "0.2.0",
     "configurations": [
 
+
         {
             "name": "OPPORTUNITIES",
             "type": "debugpy",
@@ -32,7 +33,27 @@
             "program": "${file}",
             // Instead of "integratedTerminal", try:
             "console": "externalTerminal"
-        }
-
+        },
+{
+            "name": "PRODUCTION OPPORTUNITIES",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "checkOpportunities.py",
+            "console": "externalTerminal",
+            "args": [
+                "-p", "c:\\Github\\MEDDPICC\\config.properties"
+            ]
+        },
+        {
+            "name": "PRODUCTION ACCOUNT PLANS",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "checkAccountPlan.py",
+            "console": "externalTerminal",
+            "args": [
+                "-p", "c:\\Github\\MEDDPICC\\config.properties"
+            ]
+        }  
+        
     ]
 }

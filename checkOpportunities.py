@@ -34,7 +34,7 @@ from AIModelAzure4o import AIModelAzure4o
 
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
 from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa
-from file_utils import clean_filename_simple, write_to_csv, read_and_clean_excel, get_qualified_filename
+from file_utils import clean_filename_simple, write_to_csv, read_and_clean_excel, get_qualified_filename, remap_dataframe_headers
 
 from data_utils import null_data_cleaner, get_empty_json
 from opportunity_classes import Opportunity, CloseEvent
@@ -143,6 +143,7 @@ def parse_opportunities() -> None:
     #df = pd.read_excel(filepath)
 
     df = read_and_clean_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows = df.shape[0]
@@ -214,6 +215,7 @@ def parse_close_plans() -> None:
     #read the csv file
     #df = pd.read_excel(filepath)
     df = read_and_clean_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
     #get the number of rows and columns
     num_of_rows: int = df.shape[0]
     num_of_columns: int = df.shape[1]
@@ -279,6 +281,7 @@ def parse_opportunity_to_account() -> None:
     #read the csv file
     #df = pd.read_excel(filepath)
     df = read_and_clean_excel(filepath)
+    remap_dataframe_headers(df, rc.HEADER_MAPPING)
 
     #get the number of rows and columns
     num_of_rows = df.shape[0]
@@ -354,6 +357,9 @@ try:
                 # Re-bind module-level variables that were set from rc before the reload
                 SOURCE_DIR = rc.OPPORTUNITIES_SOURCE_DIR
                 REPORT_DIR = rc.OPPORTUNITIES_REPORT_DIR
+                SOURCE_OPPORTUNITIES = rc.OPPORTUNITIES_EXCEL_FILE
+                SOURCE_CLOSE_PLAN = rc.OPPORTUNITIES_CLOSE_PLANS
+                SOURCE_OPPORTUNITY_ACCOUNTS = rc.SOURCE_OPPORTUNITY_ACCOUNTS
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -369,6 +375,7 @@ except getopt.error as err:
     showHelp()
     os._exit(2)
 
+printColor(f"Configuration file: {os.path.abspath(rc._CONFIG_FILE)}", "cyan")
 
 def log_opportunities_with_no_ai_answer(opportunity_name:str, opportunity_code:str, received_answer:str, file_path:str):
 
