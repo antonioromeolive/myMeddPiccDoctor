@@ -36,7 +36,7 @@ class AIModelAzure52(AIModel):
 
     def __init__(self) -> None:
         if not AIModelAzure52.is_configured():
-            raise ValueError("Model is not configured properly. Check environment variables. " + AIModelAzure52.get_required_variables_as_string())
+            raise ValueError("Model AIModelAzure52 is not configured. Missing environment variables: " + ", ".join(AIModelAzure52.get_missing_variables()))
 
         super().__init__()
         

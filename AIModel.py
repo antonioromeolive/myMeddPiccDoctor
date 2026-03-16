@@ -168,6 +168,13 @@ class AIModel(ABC):
             result = result and (os.getenv(var) is not None)
         return result
 
+    @classmethod
+    def get_missing_variables(cls) -> list[str]:
+        """
+        Return a list of required environment variables that are not set.
+        """
+        return [var for var in cls.get_required_variables() if os.getenv(var) is None]
+
     def get_provider(self) -> str:
         return self._PROVIDER
 
@@ -682,15 +689,17 @@ class AIModel(ABC):
                 continue
 
             except openai.APIConnectionError as e:
-                printColor(f"Retry {current_retry} of {max_retries} - APIConnectionError: {e}", "red")
+                cause_detail = f" Cause: {e.__cause__}" if e.__cause__ else ""
+                target_url = f" URL: {e.request.url}" if e.request else ""
+                printColor(f"Retry {current_retry} of {max_retries} - APIConnectionError: {e}.{cause_detail}{target_url}", "red")
                 last_retry     = current_retry
-                
+
                 if response is not None:
                     response_str=str(response)
                     debugLog("Response: " + response_str, "red", "DBG.AIModel-009")
 
                 eccezione:str = str(e)
-                debugLog("APIConnectionError: " + eccezione, "red", "DBG.AIModel-010")
+                debugLog("APIConnectionError: " + eccezione + cause_detail + target_url, "red", "DBG.AIModel-010")
                 if current_retry < max_retries:
                     printColor(f"Attempt {current_retry} of {max_retries} failed. Retrying in {g_delay} seconds...(press SPACE to continue)", "red")
                     # Wait for the specified delay before retrying

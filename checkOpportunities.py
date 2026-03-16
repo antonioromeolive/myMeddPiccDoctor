@@ -566,31 +566,103 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         # Collect all MEDDPICC metrics
         start_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
 
-        the_meddpicc_metrics: str = get_opportunity_metrics_rating(final_message_to_AI)
+        cache_metrics = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-metrics", "txt", REPORT_DIR)
+        if Path(cache_metrics).exists():
+            with open(cache_metrics, "r", encoding="utf-8") as f:
+                the_meddpicc_metrics = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-metrics: {Path(cache_metrics).name}", "gray")
+        else:
+            the_meddpicc_metrics: str = get_opportunity_metrics_rating(final_message_to_AI)
+            with open(cache_metrics, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_metrics)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC Metrics:\n{the_meddpicc_metrics}\n", is_sticky=True)
 
-        the_meddpicc_economic_buyer = get_opportunity_economic_buyer_rating(final_message_to_AI)
+        cache_economic_buyer = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-economic_buyer", "txt", REPORT_DIR)
+        if Path(cache_economic_buyer).exists():
+            with open(cache_economic_buyer, "r", encoding="utf-8") as f:
+                the_meddpicc_economic_buyer = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-economic_buyer: {Path(cache_economic_buyer).name}", "gray")
+        else:
+            the_meddpicc_economic_buyer = get_opportunity_economic_buyer_rating(final_message_to_AI)
+            with open(cache_economic_buyer, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_economic_buyer)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC ECONOMIC BUYER:\n{the_meddpicc_economic_buyer}\n", is_sticky=True)
 
-        the_meddpicc_decision_criteria = get_opportunity_decision_criteria_rating(final_message_to_AI)
+        cache_decision_criteria = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_criteria", "txt", REPORT_DIR)
+        if Path(cache_decision_criteria).exists():
+            with open(cache_decision_criteria, "r", encoding="utf-8") as f:
+                the_meddpicc_decision_criteria = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-decision_criteria: {Path(cache_decision_criteria).name}", "gray")
+        else:
+            the_meddpicc_decision_criteria = get_opportunity_decision_criteria_rating(final_message_to_AI)
+            with open(cache_decision_criteria, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_decision_criteria)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION CRITERIA:\n{the_meddpicc_decision_criteria}\n", is_sticky=True)
-        
-        the_meddpicc_decision_process = get_opportunity_decision_process_rating(final_message_to_AI)
+
+        cache_decision_process = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_process", "txt", REPORT_DIR)
+        if Path(cache_decision_process).exists():
+            with open(cache_decision_process, "r", encoding="utf-8") as f:
+                the_meddpicc_decision_process = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-decision_process: {Path(cache_decision_process).name}", "gray")
+        else:
+            the_meddpicc_decision_process = get_opportunity_decision_process_rating(final_message_to_AI)
+            with open(cache_decision_process, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_decision_process)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION PROCESS:\n{the_meddpicc_decision_process}\n", is_sticky=True)
 
-        the_meddpicc_procurement_process = get_opportunity_procurement_process_rating(final_message_to_AI)  
+        cache_procurement_process = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-procurement_process", "txt", REPORT_DIR)
+        if Path(cache_procurement_process).exists():
+            with open(cache_procurement_process, "r", encoding="utf-8") as f:
+                the_meddpicc_procurement_process = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-procurement_process: {Path(cache_procurement_process).name}", "gray")
+        else:
+            the_meddpicc_procurement_process = get_opportunity_procurement_process_rating(final_message_to_AI)
+            with open(cache_procurement_process, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_procurement_process)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC PROCUREMENT PROCESS:\n{the_meddpicc_procurement_process}\n", is_sticky=True)
 
-        the_meddpicc_identify_pain = get_opportunity_identify_pain_rating(final_message_to_AI)
+        cache_identify_pain = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-identify_pain", "txt", REPORT_DIR)
+        if Path(cache_identify_pain).exists():
+            with open(cache_identify_pain, "r", encoding="utf-8") as f:
+                the_meddpicc_identify_pain = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-identify_pain: {Path(cache_identify_pain).name}", "gray")
+        else:
+            the_meddpicc_identify_pain = get_opportunity_identify_pain_rating(final_message_to_AI)
+            with open(cache_identify_pain, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_identify_pain)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC IDENTIFY PAIN:\n{the_meddpicc_identify_pain}\n", is_sticky=True)
 
-        the_meddpicc_compelling_event = get_opportunity_compelling_event_rating(final_message_to_AI)
+        cache_compelling_event = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-compelling_event", "txt", REPORT_DIR)
+        if Path(cache_compelling_event).exists():
+            with open(cache_compelling_event, "r", encoding="utf-8") as f:
+                the_meddpicc_compelling_event = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-compelling_event: {Path(cache_compelling_event).name}", "gray")
+        else:
+            the_meddpicc_compelling_event = get_opportunity_compelling_event_rating(final_message_to_AI)
+            with open(cache_compelling_event, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_compelling_event)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC COMPELLING EVENT:\n{the_meddpicc_compelling_event}\n", is_sticky=True)
 
-        the_meddpicc_champion = get_opportunity_champion_rating(final_message_to_AI)
+        cache_champion = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-champion", "txt", REPORT_DIR)
+        if Path(cache_champion).exists():
+            with open(cache_champion, "r", encoding="utf-8") as f:
+                the_meddpicc_champion = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-champion: {Path(cache_champion).name}", "gray")
+        else:
+            the_meddpicc_champion = get_opportunity_champion_rating(final_message_to_AI)
+            with open(cache_champion, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_champion)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC CHAMPION:\n{the_meddpicc_champion}\n", is_sticky=True)
 
-        the_3_whys = get_opportunity_3why_rating(final_message_to_AI)
+        cache_3whys = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-3whys", "txt", REPORT_DIR)
+        if Path(cache_3whys).exists():
+            with open(cache_3whys, "r", encoding="utf-8") as f:
+                the_3_whys = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-3whys: {Path(cache_3whys).name}", "gray")
+        else:
+            the_3_whys = get_opportunity_3why_rating(final_message_to_AI)
+            with open(cache_3whys, "w", encoding="utf-8") as f:
+                f.write(the_3_whys)
         conversation.add_message(rc.ROLE_USER, f"3WHYS:\n{the_3_whys}\n", is_sticky=True)
 
         stop_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
