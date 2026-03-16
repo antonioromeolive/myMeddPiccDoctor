@@ -61,6 +61,11 @@ USE_AI_METRIC_VERSION = AIModelAzure4o
 SOURCE_USE_CASES = dummy_use_cases.xlsx
 # Output CSV with parsed account list
 
+[thresholds]
+# Score color thresholds (percentage). >= HIGH → green, >= MID → orange, below → red
+SCORE_THRESHOLD_HIGH = 70
+SCORE_THRESHOLD_MID = 40
+
 [branding]
 # Primary logo file (displayed in PDF reports)
 LOGO1 = DATA/dummy_logo1.jpg

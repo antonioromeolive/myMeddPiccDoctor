@@ -248,6 +248,11 @@ USE_AI_MAIN_VERSION = AIModelAzure4o
 # AI model for individual metric ratings
 USE_AI_METRIC_VERSION = AIModelAzure4o
 
+[thresholds]
+# Score color thresholds (percentage). >= HIGH → green, >= MID → orange, below → red
+SCORE_THRESHOLD_HIGH = 70
+SCORE_THRESHOLD_MID = 40
+
 [branding]
 # Logo files displayed in PDF reports
 LOGO1 = DATA/logo1.jpg
@@ -271,6 +276,17 @@ Defaults when not specified in the properties file:
 |---------|-----------------------|-------------------------|
 | `checkOpportunities` | `AIModelAzure54` | `AIModelAzure4o` |
 | `checkAccountPlan` | `AIModelAzure4o` | `AIModelAzure4o` |
+
+### Score Color Thresholds
+
+The `[thresholds]` section controls the percentage breakpoints used to color-code scores in PDF report charts (gauges, score bars, status flags). Both `checkOpportunities` and `checkAccountPlan` share the same thresholds.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `SCORE_THRESHOLD_HIGH` | `70` | Scores at or above this percentage are shown in **green** |
+| `SCORE_THRESHOLD_MID` | `40` | Scores at or above this percentage (but below HIGH) are shown in **orange** |
+
+Scores below `SCORE_THRESHOLD_MID` are shown in **red**.
 
 ---
 

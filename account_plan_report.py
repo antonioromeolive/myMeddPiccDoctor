@@ -19,6 +19,7 @@ from reportlab.platypus import (
 from reportlab.graphics.shapes import Drawing, Rect, Circle
 from reportlab.pdfgen import canvas
 import textwrap
+import rom_const as rc
 
 # Configuration for enabling/disabling sections
 REPORT_SECTIONS = {
@@ -171,9 +172,9 @@ class CompactScoreGauge(Flowable):
         from reportlab.graphics import renderPDF
         
         # Determine color
-        if self.percentage >= 75:
+        if self.percentage >= rc.SCORE_THRESHOLD_HIGH:
             gauge_color = colors.green
-        elif self.percentage >= 50:
+        elif self.percentage >= rc.SCORE_THRESHOLD_MID:
             gauge_color = THEME_ORANGE
         else:
             gauge_color = colors.red
@@ -333,9 +334,9 @@ class ScoreGauge(Flowable):
         arc_score = Wedge(self.width/2, 20, 60, 0, angle, 50)
         
         # Color based on percentage
-        if self.percentage >= 75:
+        if self.percentage >= rc.SCORE_THRESHOLD_HIGH:
             arc_score.fillColor = colors.green
-        elif self.percentage >= 50:
+        elif self.percentage >= rc.SCORE_THRESHOLD_MID:
             arc_score.fillColor = THEME_ORANGE
         else:
             arc_score.fillColor = colors.red

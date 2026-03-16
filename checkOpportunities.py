@@ -40,6 +40,7 @@ from data_utils import null_data_cleaner, get_empty_json
 from opportunity_classes import Opportunity, CloseEvent
 from opportunity_report import MEDDPICCReport
 from manual_metrics import (
+    get_opportunity_recap,
     get_opportunity_metrics_rating, 
     get_opportunity_3why_rating, 
     get_opportunity_champion_rating, 
@@ -569,18 +570,30 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         # Collect all MEDDPICC metrics
         start_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
 
-        cache_metrics = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-metrics", "txt", REPORT_DIR)
+        cache_recap: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-recap", "txt", REPORT_DIR)
+        if Path(cache_recap).exists():
+            with open(cache_recap, "r", encoding="utf-8") as f:
+                the_meddpicc_recap = f.read()
+            printColor(f"✓ Loaded cached ManualMetric-recap: {Path(cache_recap).name}", "gray")
+        else:
+            the_meddpicc_recap = get_opportunity_recap(final_message_to_AI)
+            with open(cache_recap, "w", encoding="utf-8") as f:
+                f.write(the_meddpicc_recap)
+        #since the recap will not be used by AI anymore add to the conversation as "INTERNAL" message, to keep it separated from the USER messages containing the actual opportunity data and metrics that AI will use to generate the final JSON. also set it as sticky so that it is always visible at the top of the conversation
+        conversation.add_message(rc.ROLE_INTERNAL, f"MEDDPICC Recap:\n{the_meddpicc_recap}\n", is_sticky=True)
+
+        cache_metrics: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-metrics", "txt", REPORT_DIR)
         if Path(cache_metrics).exists():
             with open(cache_metrics, "r", encoding="utf-8") as f:
                 the_meddpicc_metrics = f.read()
             printColor(f"✓ Loaded cached ManualMetric-metrics: {Path(cache_metrics).name}", "gray")
         else:
-            the_meddpicc_metrics: str = get_opportunity_metrics_rating(final_message_to_AI)
+            the_meddpicc_metrics = get_opportunity_metrics_rating(final_message_to_AI)
             with open(cache_metrics, "w", encoding="utf-8") as f:
                 f.write(the_meddpicc_metrics)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC Metrics:\n{the_meddpicc_metrics}\n", is_sticky=True)
 
-        cache_economic_buyer = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-economic_buyer", "txt", REPORT_DIR)
+        cache_economic_buyer: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-economic_buyer", "txt", REPORT_DIR)
         if Path(cache_economic_buyer).exists():
             with open(cache_economic_buyer, "r", encoding="utf-8") as f:
                 the_meddpicc_economic_buyer = f.read()
@@ -602,7 +615,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_decision_criteria)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION CRITERIA:\n{the_meddpicc_decision_criteria}\n", is_sticky=True)
 
-        cache_decision_process = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_process", "txt", REPORT_DIR)
+        cache_decision_process: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_process", "txt", REPORT_DIR)
         if Path(cache_decision_process).exists():
             with open(cache_decision_process, "r", encoding="utf-8") as f:
                 the_meddpicc_decision_process = f.read()
@@ -613,7 +626,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_decision_process)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION PROCESS:\n{the_meddpicc_decision_process}\n", is_sticky=True)
 
-        cache_procurement_process = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-procurement_process", "txt", REPORT_DIR)
+        cache_procurement_process: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-procurement_process", "txt", REPORT_DIR)
         if Path(cache_procurement_process).exists():
             with open(cache_procurement_process, "r", encoding="utf-8") as f:
                 the_meddpicc_procurement_process = f.read()
@@ -624,7 +637,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_procurement_process)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC PROCUREMENT PROCESS:\n{the_meddpicc_procurement_process}\n", is_sticky=True)
 
-        cache_identify_pain = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-identify_pain", "txt", REPORT_DIR)
+        cache_identify_pain: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-identify_pain", "txt", REPORT_DIR)
         if Path(cache_identify_pain).exists():
             with open(cache_identify_pain, "r", encoding="utf-8") as f:
                 the_meddpicc_identify_pain = f.read()
@@ -635,7 +648,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_identify_pain)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC IDENTIFY PAIN:\n{the_meddpicc_identify_pain}\n", is_sticky=True)
 
-        cache_compelling_event = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-compelling_event", "txt", REPORT_DIR)
+        cache_compelling_event: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-compelling_event", "txt", REPORT_DIR)
         if Path(cache_compelling_event).exists():
             with open(cache_compelling_event, "r", encoding="utf-8") as f:
                 the_meddpicc_compelling_event = f.read()
@@ -646,7 +659,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_compelling_event)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC COMPELLING EVENT:\n{the_meddpicc_compelling_event}\n", is_sticky=True)
 
-        cache_champion = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-champion", "txt", REPORT_DIR)
+        cache_champion: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-champion", "txt", REPORT_DIR)
         if Path(cache_champion).exists():
             with open(cache_champion, "r", encoding="utf-8") as f:
                 the_meddpicc_champion = f.read()
@@ -657,7 +670,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 f.write(the_meddpicc_champion)
         conversation.add_message(rc.ROLE_USER, f"MEDDPICC CHAMPION:\n{the_meddpicc_champion}\n", is_sticky=True)
 
-        cache_3whys = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-3whys", "txt", REPORT_DIR)
+        cache_3whys: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-3whys", "txt", REPORT_DIR)
         if Path(cache_3whys).exists():
             with open(cache_3whys, "r", encoding="utf-8") as f:
                 the_3_whys = f.read()
@@ -750,6 +763,9 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 
                 # Add original opportunity data
                 current_json = add_original_opportunity_data(current_json, final_message_to_AI)
+
+                # Add opportunity recap to JSON for report cover page
+                current_json["opportunity_recap"] = the_meddpicc_recap
                 
                 # Convert to string for writing
                 current_json_string: str = json.dumps(current_json, ensure_ascii=False, indent=2)

@@ -12,6 +12,28 @@ from AIConversation import AIConversation
 from AIModelAzure5 import AIModelAzure5
 from AIModelAzure4o import AIModelAzure4o
 
+def get_opportunity_recap(the_opportunity_text:str) -> str:
+    l_result:str = None
+    
+    system_prompt = """
+    You are a sales operation manager helping to review salesforces opportunities. 
+    Every time I give you an opportunity, give me a 3 sentences (max 120 words) summary of the opportunity.
+    Always include: What it is about (what product or solution, what customer problem 
+    or initiative) and the potential customer value (e.g. cost reduction, revenue growth, efficiency gain) if the opportunity is won and the
+    expected timeline for the decision (closure date)
+    Only give me the recap. do NOT include explanations, comments, special characters, bullet points.
+    """
+    
+    conversation:AIConversation = AIConversation(system_prompt)
+    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
+    
+    #ai_model = AIModelAzure5()
+    ai_model = AIModelAzure4o()
+    ai_model.set_user_defined_response_tokens(2000)
+    #ai_model_name:str = ai_model.get_model_name()
+    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+
+    return l_result
 
 def get_opportunity_metrics_rating(the_opportunity_text:str) -> str:
     l_result:str = None

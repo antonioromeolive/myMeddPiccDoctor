@@ -45,6 +45,7 @@ def reload_config(config_file: str) -> None:
     global SOURCE_USE_CASES, LOGO1, LOGO2, HEADER_MAPPING
     global USE_AI_MAIN_VERSION, USE_AI_METRIC_VERSION
     global AP_USE_AI_MAIN_VERSION, AP_USE_AI_METRIC_VERSION
+    global SCORE_THRESHOLD_HIGH, SCORE_THRESHOLD_MID
 
     _CONFIG_FILE = config_file
     _cfg = configparser.ConfigParser()
@@ -81,6 +82,9 @@ def reload_config(config_file: str) -> None:
 
     HEADER_MAPPING = _load_header_mapping(_CONFIG_FILE)
 
+    SCORE_THRESHOLD_HIGH = int(_get("thresholds", "SCORE_THRESHOLD_HIGH", "70"))
+    SCORE_THRESHOLD_MID  = int(_get("thresholds", "SCORE_THRESHOLD_MID",  "40"))
+
 #OPPORTUNITIES FILES
 OPPORTUNITIES_SOURCE_DIR:str    = _get("opportunities", "OPPORTUNITIES_SOURCE_DIR",    "DATA/sources.meddpicc")
 OPPORTUNITIES_REPORT_DIR:str    = _get("opportunities", "OPPORTUNITIES_REPORT_DIR",    "DATA/reports.meddpicc")
@@ -114,6 +118,11 @@ LOGO2:str = _get("branding", "LOGO2", "DATA/dummy_logo2.png")
 
 #Header Mapping - remap Excel column names to code-expected names
 HEADER_MAPPING:dict = _load_header_mapping(_CONFIG_FILE)
+
+# Score thresholds for color coding (percentage)
+# >= HIGH → green, >= MID → orange, below MID → red
+SCORE_THRESHOLD_HIGH:int = int(_get("thresholds", "SCORE_THRESHOLD_HIGH", "70"))
+SCORE_THRESHOLD_MID:int  = int(_get("thresholds", "SCORE_THRESHOLD_MID",  "40"))
 
 #model providers
 ALL_PROVIDERS:str         = "all"

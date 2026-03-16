@@ -20,6 +20,7 @@ from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.pdfgen import canvas
 from reportlab.graphics.shapes import Drawing, Circle, Wedge, String, Rect
 from xml.sax.saxutils import escape
+import rom_const as rc
 
 def emphasize_working_phrases(text):
     """
@@ -210,9 +211,9 @@ class VisualizationFactory:
             if max_score <= 0:
                 return colors.HexColor('#999999')
             percentage = (score / max_score) * 100
-            if percentage >= 70:
+            if percentage >= rc.SCORE_THRESHOLD_HIGH:
                 return colors.HexColor('#4caf50')  # Green
-            elif percentage >= 40:
+            elif percentage >= rc.SCORE_THRESHOLD_MID:
                 return colors.HexColor('#ff9800')  # Orange
             else:
                 return colors.HexColor('#f44336')  # Red
@@ -247,7 +248,7 @@ class VisualizationFactory:
             
             # Score arc
             if angle > 0:
-                wedge = Wedge(size/2, size/2, size/2.5, 90, 90-angle,
+                wedge = Wedge(size/2, size/2, size/2.5, 90-angle, 90,
                              fillColor=gauge_color, strokeColor=None)
                 drawing.add(wedge)
             
@@ -256,14 +257,14 @@ class VisualizationFactory:
                               fillColor=colors.white, strokeColor=None))
             
             # Percentage text
-            pct_text = String(size/2, size/2 + 15, f"{percentage:.0f}%",
-                               fontSize=36, fillColor=colors.HexColor('#1a3c6e'),
+            pct_text = String(size/2, size/2 + 5, f"{percentage:.0f}%",
+                               fontSize=28, fillColor=colors.HexColor('#1a3c6e'),
                                textAnchor='middle', fontName='Helvetica-Bold')
             drawing.add(pct_text)
 
             # Score / Max text
-            max_text = String(size/2, size/2 - 15, f"{int(score)} / {int(max_score)}",
-                             fontSize=14, fillColor=colors.HexColor('#666666'),
+            max_text = String(size/2, size/2 - 18, f"{int(score)} / {int(max_score)}",
+                             fontSize=12, fillColor=colors.HexColor('#666666'),
                              textAnchor='middle', fontName='Helvetica')
             drawing.add(max_text)
         except Exception:
@@ -536,6 +537,14 @@ class MEDDPICCReport:
             ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#667eea')),
         ]))
         self.story.append(details_table)
+
+        # Opportunity recap
+        recap_text = DataNormalizer.safe_get(self.data, 'opportunity_recap', '')
+        if recap_text:
+            self.story.append(Spacer(1, 0.3*inch))
+            recap_para = Paragraph(f"<b>Opportunity Recap:</b> {escape(str(recap_text))}", self.styles['Normal'])
+            self.story.append(recap_para)
+
         self.story.append(PageBreak())
     
     def create_executive_summary(self):
