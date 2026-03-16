@@ -214,6 +214,11 @@ LISTWITHMETRICFILENAME = OpportunityListWithMetrics.csv
 # Output CSV for opportunities with AI processing errors
 OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
 
+# AI model for the main opportunity assessment
+USE_AI_MAIN_VERSION = AIModelAzure54
+# AI model for individual MEDDPICC metric ratings
+USE_AI_METRIC_VERSION = AIModelAzure4o
+
 [accountplan]
 # Directory containing the source account plan Excel files
 ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans
@@ -238,6 +243,11 @@ ACCOUNTLISTWITHMETRICFILENAME = AccountListWithMetrics.csv
 # Output CSV for accounts with AI processing errors
 ACCOUNT_WITHAIERRORS_FILEPATH = AccountWithAIERRORS.csv
 
+# AI model for the main account plan assessment
+USE_AI_MAIN_VERSION = AIModelAzure4o
+# AI model for individual metric ratings
+USE_AI_METRIC_VERSION = AIModelAzure4o
+
 [branding]
 # Logo files displayed in PDF reports
 LOGO1 = DATA/logo1.jpg
@@ -246,9 +256,21 @@ LOGO2 = DATA/logo2.png
 
 ### Azure OpenAI Configuration
 
-AI model endpoints, deployments, and API keys are configured in the `AIModelAzure*.py` files. The active model is selected in each main program via the `USE_AI_VERSION` variable.
+AI model endpoints, deployments, and API keys are configured in the `AIModelAzure*.py` files. The active models are selected in the properties file via two settings per section:
 
-Supported models: `AIModelAzure4o` (GPT-4o), `AIModelAzure5` (GPT-5), `AIModelAzure51`, `AIModelAzure52`, `AIModelAzure54`.
+| Setting | Description |
+|---------|-------------|
+| `USE_AI_MAIN_VERSION` | Model used for the main assessment call (the large Q&A evaluation) |
+| `USE_AI_METRIC_VERSION` | Model used for the individual metric rating functions |
+
+Supported values: `AIModelAzure4o` (GPT-4o), `AIModelAzure5` (GPT-5), `AIModelAzure51` (GPT-5.1), `AIModelAzure52` (GPT-5.2), `AIModelAzure54` (GPT-5.4).
+
+Defaults when not specified in the properties file:
+
+| Program | `USE_AI_MAIN_VERSION` | `USE_AI_METRIC_VERSION` |
+|---------|-----------------------|-------------------------|
+| `checkOpportunities` | `AIModelAzure54` | `AIModelAzure4o` |
+| `checkAccountPlan` | `AIModelAzure4o` | `AIModelAzure4o` |
 
 ---
 

@@ -22,6 +22,13 @@ LISTWITHMETRICFILENAME = OpportunityListWithMetrics.csv
 # Output CSV for opportunities with AI processing errors
 OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
 
+# AI model used for the main opportunity assessment (the large Q&A call).
+# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
+USE_AI_MAIN_VERSION = AIModelAzure54
+# AI model used for the individual MEDDPICC metric rating functions.
+# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
+USE_AI_METRIC_VERSION = AIModelAzure4o
+
 [accountplan]
 # Directory containing the source account plan Excel files
 ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans
@@ -43,8 +50,16 @@ PARSED_ACCOUNT_CSV_DUMP = AccountList.csv
 ACCOUNTLISTWITHMETRICFILENAME = AccountListWithMetrics.csv
 # Output CSV for accounts with AI processing errors
 ACCOUNT_WITHAIERRORS_FILEPATH = AccountWithAIERRORS.csv
+
+# AI model used for the main account plan assessment (the large Q&A call).
+# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
+USE_AI_MAIN_VERSION = AIModelAzure4o
+# AI model used for the individual metric rating functions.
+# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
+USE_AI_METRIC_VERSION = AIModelAzure4o
 # Use Cases export file
 SOURCE_USE_CASES = dummy_use_cases.xlsx
+# Output CSV with parsed account list
 
 [branding]
 # Primary logo file (displayed in PDF reports)

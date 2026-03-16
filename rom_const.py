@@ -43,6 +43,8 @@ def reload_config(config_file: str) -> None:
     global SOURCE_RELATIONSHIP_MAP, SOURCE_ACTIONS, SOURCE_INITIATIVES, SOURCE_PARTNERS
     global PARSED_ACCOUNT_CSV_DUMP, ACCOUNTLISTWITHMETRICFILENAME, ACCOUNT_WITHAIERRORS_FILEPATH
     global SOURCE_USE_CASES, LOGO1, LOGO2, HEADER_MAPPING
+    global USE_AI_MAIN_VERSION, USE_AI_METRIC_VERSION
+    global AP_USE_AI_MAIN_VERSION, AP_USE_AI_METRIC_VERSION
 
     _CONFIG_FILE = config_file
     _cfg = configparser.ConfigParser()
@@ -57,6 +59,8 @@ def reload_config(config_file: str) -> None:
     PARSED_OPPORTUNITY_CSV_DUMP = _get("opportunities", "PARSED_OPPORTUNITY_CSV_DUMP", "OpportunityParsedList.csv")
     LISTWITHMETRICFILENAME      = _get("opportunities", "LISTWITHMETRICFILENAME",      "OpportunityListWithMetrics.csv")
     OPPORTUNITIES_WITHAIERRORS  = _get("opportunities", "OPPORTUNITIES_WITHAIERRORS",   "OpportunitiesWithAIERRORS.csv")
+    USE_AI_MAIN_VERSION        = _get("opportunities", "USE_AI_MAIN_VERSION",          "AIModelAzure54")
+    USE_AI_METRIC_VERSION      = _get("opportunities", "USE_AI_METRIC_VERSION",        "AIModelAzure4o")
 
     ACCOUNT_PLAN_SOURCE_DIR       = _get("accountplan", "ACCOUNT_PLAN_SOURCE_DIR",       "DATA/sources.accountplans")
     ACCOUNT_PLAN_REPORT_DIR       = _get("accountplan", "ACCOUNT_PLAN_REPORT_DIR",       "DATA/reports.accountplans")
@@ -69,6 +73,8 @@ def reload_config(config_file: str) -> None:
     ACCOUNTLISTWITHMETRICFILENAME = _get("accountplan", "ACCOUNTLISTWITHMETRICFILENAME", "AccountListWithMetrics.csv")
     ACCOUNT_WITHAIERRORS_FILEPATH = _get("accountplan", "ACCOUNT_WITHAIERRORS_FILEPATH", "AccountWithAIERRORS.csv")
     SOURCE_USE_CASES              = _get("accountplan", "SOURCE_USE_CASES",              "dummy_use_cases.xlsx")
+    AP_USE_AI_MAIN_VERSION        = _get("accountplan", "USE_AI_MAIN_VERSION",           "AIModelAzure4o")
+    AP_USE_AI_METRIC_VERSION      = _get("accountplan", "USE_AI_METRIC_VERSION",         "AIModelAzure4o")
 
     LOGO1 = _get("branding", "LOGO1", "DATA/dummy_logo1.jpg")
     LOGO2 = _get("branding", "LOGO2", "DATA/dummy_logo2.png")
@@ -84,6 +90,8 @@ SOURCE_OPPORTUNITY_ACCOUNTS:str = _get("opportunities", "SOURCE_OPPORTUNITY_ACCO
 PARSED_OPPORTUNITY_CSV_DUMP:str = _get("opportunities", "PARSED_OPPORTUNITY_CSV_DUMP", "OpportunityParsedList.csv")
 LISTWITHMETRICFILENAME:str      = _get("opportunities", "LISTWITHMETRICFILENAME",      "OpportunityListWithMetrics.csv")
 OPPORTUNITIES_WITHAIERRORS:str  = _get("opportunities", "OPPORTUNITIES_WITHAIERRORS",   "OpportunitiesWithAIERRORS.csv")
+USE_AI_MAIN_VERSION:str        = _get("opportunities", "USE_AI_MAIN_VERSION",          "AIModelAzure54")
+USE_AI_METRIC_VERSION:str      = _get("opportunities", "USE_AI_METRIC_VERSION",        "AIModelAzure4o")
 
 #AccountPlan Files
 ACCOUNT_PLAN_SOURCE_DIR:str       = _get("accountplan", "ACCOUNT_PLAN_SOURCE_DIR",       "DATA/sources.accountplans")
@@ -97,6 +105,8 @@ PARSED_ACCOUNT_CSV_DUMP:str       = _get("accountplan", "PARSED_ACCOUNT_CSV_DUMP
 ACCOUNTLISTWITHMETRICFILENAME:str = _get("accountplan", "ACCOUNTLISTWITHMETRICFILENAME", "AccountListWithMetrics.csv")
 ACCOUNT_WITHAIERRORS_FILEPATH:str = _get("accountplan", "ACCOUNT_WITHAIERRORS_FILEPATH", "AccountWithAIERRORS.csv")
 SOURCE_USE_CASES:str              = _get("accountplan", "SOURCE_USE_CASES",              "dummy_use_cases.xlsx")
+AP_USE_AI_MAIN_VERSION:str        = _get("accountplan", "USE_AI_MAIN_VERSION",           "AIModelAzure4o")
+AP_USE_AI_METRIC_VERSION:str      = _get("accountplan", "USE_AI_METRIC_VERSION",         "AIModelAzure4o")
 
 #Branding
 LOGO1:str = _get("branding", "LOGO1", "DATA/dummy_logo1.jpg")

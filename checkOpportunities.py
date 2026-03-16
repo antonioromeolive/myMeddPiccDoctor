@@ -59,7 +59,8 @@ from rom_timer import start_timer, stop_timer, print_summary_timer
 
 SOURCE_DIR:str    = rc.OPPORTUNITIES_SOURCE_DIR
 REPORT_DIR:str    = rc.OPPORTUNITIES_REPORT_DIR
-USE_AI_VERSION:str = "AIModelAzure54"
+USE_AI_MAIN_VERSION:str   = rc.USE_AI_MAIN_VERSION
+USE_AI_METRIC_VERSION:str = rc.USE_AI_METRIC_VERSION
 
 os.makedirs(REPORT_DIR, exist_ok=True)
 
@@ -360,6 +361,8 @@ try:
                 SOURCE_OPPORTUNITIES = rc.OPPORTUNITIES_EXCEL_FILE
                 SOURCE_CLOSE_PLAN = rc.OPPORTUNITIES_CLOSE_PLANS
                 SOURCE_OPPORTUNITY_ACCOUNTS = rc.SOURCE_OPPORTUNITY_ACCOUNTS
+                USE_AI_MAIN_VERSION = rc.USE_AI_MAIN_VERSION
+                USE_AI_METRIC_VERSION = rc.USE_AI_METRIC_VERSION
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -414,15 +417,15 @@ stop_timer("1.4 Dump Opportunities")
 print("\n ")
 
 ai_model = None
-if USE_AI_VERSION == "AIModelAzure51":
+if USE_AI_MAIN_VERSION == "AIModelAzure51":
     ai_model = AIModelAzure51()
-elif USE_AI_VERSION == "AIModelAzure5":
+elif USE_AI_MAIN_VERSION == "AIModelAzure5":
     ai_model = AIModelAzure5()
-elif USE_AI_VERSION == "AIModelAzure52":
+elif USE_AI_MAIN_VERSION == "AIModelAzure52":
     ai_model = AIModelAzure52()
-elif USE_AI_VERSION == "AIModelAzure54":
+elif USE_AI_MAIN_VERSION == "AIModelAzure54":
     ai_model = AIModelAzure54()
-elif USE_AI_VERSION == "AIModelAzure4o":
+elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
     ai_model = AIModelAzure4o()
     
 #ai_model = AIModelAzure51()

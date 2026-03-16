@@ -74,7 +74,8 @@ from checkAccountPlan_PROMPT import system_prompt_v5
 SOURCE_DIR:str    = rc.ACCOUNT_PLAN_SOURCE_DIR
 REPORT_DIR:str    = rc.ACCOUNT_PLAN_REPORT_DIR
 os.makedirs(REPORT_DIR, exist_ok=True)
-USE_AI_VERSION:str = "AIModelAzure4o"
+USE_AI_MAIN_VERSION:str   = rc.AP_USE_AI_MAIN_VERSION
+USE_AI_METRIC_VERSION:str = rc.AP_USE_AI_METRIC_VERSION
 
 # Dictionary to store accounts
 accounts_dict = {}
@@ -603,6 +604,8 @@ try:
                 SOURCE_USE_CASES = rc.SOURCE_USE_CASES
                 SOURCE_INITIATIVES = rc.SOURCE_INITIATIVES
                 SOURCE_PARTNERS = rc.SOURCE_PARTNERS
+                USE_AI_MAIN_VERSION = rc.AP_USE_AI_MAIN_VERSION
+                USE_AI_METRIC_VERSION = rc.AP_USE_AI_METRIC_VERSION
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -759,13 +762,15 @@ dataframes_list:list   = []
 print("\n ")
 
 ai_model = None
-if USE_AI_VERSION == "AIModelAzure51":
+if USE_AI_MAIN_VERSION == "AIModelAzure51":
     ai_model = AIModelAzure51()
-elif USE_AI_VERSION == "AIModelAzure52":
+elif USE_AI_MAIN_VERSION == "AIModelAzure52":
     ai_model = AIModelAzure52()
-elif USE_AI_VERSION == "AIModelAzure5":
+elif USE_AI_MAIN_VERSION == "AIModelAzure54":
+    ai_model = AIModelAzure54()
+elif USE_AI_MAIN_VERSION == "AIModelAzure5":
     ai_model = AIModelAzure5()
-elif USE_AI_VERSION == "AIModelAzure4o":
+elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
     ai_model = AIModelAzure4o()
 
 #ai_model = AIModelAzure51()
