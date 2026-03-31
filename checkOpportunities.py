@@ -238,7 +238,7 @@ def parse_close_plans() -> None:
 
     #iterate over the rows
     for i in range(num_of_rows):
-        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {df.iloc[i, header_map['Opportunity ID']]}", "blue")
+        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {df.iloc[i, header_map['Opportunity ID 18 Digit']]}", "blue")
         #I create an initiative object from the excel columns
         #Opportunity,Account,Account Code,One,Priority,Rank Text,Rank,Strategic Priority,Description,Customer Owner,How We Will Help,# Linked Initiatives,Delete?,GTMP Priority,Display Name
         """
@@ -249,7 +249,7 @@ def parse_close_plans() -> None:
 
         #current_record_id:str = df.iloc[i, header_map["ClosePlan: Record ID"]]
 
-        current_opp_code:str = df.iloc[i, header_map["ID - 18 Digit"]]
+        current_opp_code:str = df.iloc[i, header_map["Opportunity ID 18 Digit"]]
         current_opp_name:str = df.iloc[i, header_map["Opportunity Name"]]
         
         #WAS: if current_record_id != previous_record_id:
@@ -258,12 +258,12 @@ def parse_close_plans() -> None:
             close_plan_count+=1
 
         current_close_event_id:str = df.iloc[i, header_map["CP: Event ID"]]
-        current_close_event_name:str = df.iloc[i, header_map["Name"]]
+        current_close_event_name:str = df.iloc[i, header_map["ITEM"]]
 
         close_event = CloseEvent(current_record_id, current_opp_name, current_opp_code, current_close_event_id, current_close_event_name)
 
-        close_event.set_actual_start(df.iloc[i, header_map["Actual Start"]])
-        close_event.set_actual_end(df.iloc[i, header_map["Actual End"]])
+        close_event.set_actual_start(df.iloc[i, header_map["Start Date"]])
+        close_event.set_actual_end(df.iloc[i, header_map["End Date"]])
         close_event.set_closed_on(df.iloc[i, header_map["Closed On"]])
         close_event.set_completed(df.iloc[i, header_map["Closed"]])
         close_event.set_status(df.iloc[i, header_map["Status"]])
@@ -276,8 +276,10 @@ def parse_close_plans() -> None:
 
     return
 
+### NO LONGER USED
 SOURCE_OPPORTUNITY_ACCOUNTS:str = rc.SOURCE_OPPORTUNITY_ACCOUNTS
 def parse_opportunity_to_account() -> None:
+    return
     filepath:str = os.path.join(SOURCE_DIR, SOURCE_OPPORTUNITY_ACCOUNTS)
     printColor("MAPPING OPPORTUNITIES to ACCOUNTs from file.................: " + filepath, "yellow")
     #read the csv file
@@ -454,6 +456,28 @@ with open(OPPORTUNITIES_WITHAIERRORS_FILEPATH, "w", encoding="utf-8") as f:
 
 results_data:list      = []
 dataframes_list:list   = []
+# Current run stats (from API)
+ai_completion_tokens_min:int = float('inf')
+ai_completion_tokens_max:int = 0
+ai_completion_tokens_sum:int = 0
+ai_reasoning_tokens_min:int = float('inf')
+ai_reasoning_tokens_max:int = 0
+ai_reasoning_tokens_sum:int = 0
+ai_generated_tokens_min:int = float('inf')
+ai_generated_tokens_max:int = 0
+ai_generated_tokens_sum:int = 0
+ai_response_tokens_count:int = 0
+# All runs stats (estimated from conversation files via tokenizer)
+all_runs_completion_tokens_min:int = float('inf')
+all_runs_completion_tokens_max:int = 0
+all_runs_completion_tokens_sum:int = 0
+all_runs_reasoning_tokens_min:int = float('inf')
+all_runs_reasoning_tokens_max:int = 0
+all_runs_reasoning_tokens_sum:int = 0
+all_runs_generated_tokens_min:int = float('inf')
+all_runs_generated_tokens_max:int = 0
+all_runs_generated_tokens_sum:int = 0
+all_runs_tokens_count:int = 0
 current_opportunity_number:int = 0
 total_opportunities:int = len(opportunity_dict)
 no_data_opportunities:int = 0
@@ -525,6 +549,36 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         with open(fully_qualified_totaljsonfilename, "r", encoding="utf-8") as f:
             final_json = f.read()
         estimated_total_tokens += ru.num_tokens_from_string(final_json, ai_model.get_model_name())
+        # Estimate AI tokens from conversation file (last two messages: reasoning + answer)
+        conv_path = get_qualified_filename(
+            the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR
+        )
+        if Path(conv_path).exists():
+            with open(conv_path, "r", encoding="utf-8") as f:
+                conv_lines = f.readlines()
+            # Read last two messages: reasoning (internal/reasoning) and answer (assistant/text)
+            est_completion = 0
+            est_reasoning = 0
+            for line in reversed(conv_lines):
+                msg = json.loads(line.strip())
+                if msg["role"] == rc.ROLE_ASSISTANT and msg["msg_type"] == rc.AIC_TYPE_TEXT and est_completion == 0:
+                    est_completion = ru.num_tokens_from_string(msg["content_text"], ai_model_name)
+                elif msg["role"] == rc.ROLE_INTERNAL and msg["msg_type"] == rc.AIC_TYPE_REASONING and est_reasoning == 0:
+                    est_reasoning = ru.num_tokens_from_string(msg["content_text"], ai_model_name)
+                if est_completion > 0 and est_reasoning > 0:
+                    break
+            if est_completion > 0:
+                all_runs_completion_tokens_min = min(all_runs_completion_tokens_min, est_completion)
+                all_runs_completion_tokens_max = max(all_runs_completion_tokens_max, est_completion)
+                all_runs_completion_tokens_sum += est_completion
+                all_runs_reasoning_tokens_min = min(all_runs_reasoning_tokens_min, est_reasoning)
+                all_runs_reasoning_tokens_max = max(all_runs_reasoning_tokens_max, est_reasoning)
+                all_runs_reasoning_tokens_sum += est_reasoning
+                est_generated = est_completion + est_reasoning
+                all_runs_generated_tokens_min = min(all_runs_generated_tokens_min, est_generated)
+                all_runs_generated_tokens_max = max(all_runs_generated_tokens_max, est_generated)
+                all_runs_generated_tokens_sum += est_generated
+                all_runs_tokens_count += 1
             
     elif is_empty:
         # Empty opportunity - create empty JSON without AI call
@@ -717,6 +771,30 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
 
                 with open(fully_qualified_first_ai_answer, "w", encoding="utf-8") as f:
                     f.write(ai_response)
+                # Track AI response token counts from API (completion + reasoning)
+                ai_completion_tokens_min = min(ai_completion_tokens_min, ai_model._last_call_response_tokens)
+                ai_completion_tokens_max = max(ai_completion_tokens_max, ai_model._last_call_response_tokens)
+                ai_completion_tokens_sum += ai_model._last_call_response_tokens
+                ai_reasoning_tokens_min = min(ai_reasoning_tokens_min, ai_model._last_call_reasoning_tokens)
+                ai_reasoning_tokens_max = max(ai_reasoning_tokens_max, ai_model._last_call_reasoning_tokens)
+                ai_reasoning_tokens_sum += ai_model._last_call_reasoning_tokens
+                ai_call_generated = ai_model._last_call_response_tokens + ai_model._last_call_reasoning_tokens
+                ai_generated_tokens_min = min(ai_generated_tokens_min, ai_call_generated)
+                ai_generated_tokens_max = max(ai_generated_tokens_max, ai_call_generated)
+                ai_generated_tokens_sum += ai_call_generated
+                ai_response_tokens_count += 1
+                # Also track for all-runs stats (using exact API values)
+                all_runs_completion_tokens_min = min(all_runs_completion_tokens_min, ai_model._last_call_response_tokens)
+                all_runs_completion_tokens_max = max(all_runs_completion_tokens_max, ai_model._last_call_response_tokens)
+                all_runs_completion_tokens_sum += ai_model._last_call_response_tokens
+                all_runs_reasoning_tokens_min = min(all_runs_reasoning_tokens_min, ai_model._last_call_reasoning_tokens)
+                all_runs_reasoning_tokens_max = max(all_runs_reasoning_tokens_max, ai_model._last_call_reasoning_tokens)
+                all_runs_reasoning_tokens_sum += ai_model._last_call_reasoning_tokens
+                all_runs_call_generated = ai_model._last_call_response_tokens + ai_model._last_call_reasoning_tokens
+                all_runs_generated_tokens_min = min(all_runs_generated_tokens_min, all_runs_call_generated)
+                all_runs_generated_tokens_max = max(all_runs_generated_tokens_max, all_runs_call_generated)
+                all_runs_generated_tokens_sum += all_runs_call_generated
+                all_runs_tokens_count += 1
                 # Start with AI response
                 current_json: str = ai_response
                 #printColor(f"AI Result:\n{current_json}\n", "green")
@@ -859,6 +937,15 @@ printColor(f"\n🎉 That's all folks! This run exchanged {total_tokens:,} tokens
 printColor(f"💰 Average cost per AI-processed opportunity: USD {avg_cost_per_ai_opportunity:,.2f} (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
 printColor(f"⏱️  Average AI processing time per opportunity: {avg_ai_time_per_opportunity:,.1f}s (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
 printColor(f"💸 Expected total cost for all {total_opportunities - no_data_opportunities:,} non-empty opportunities: USD {expected_total_cost:,.2f}", "green")
+if ai_response_tokens_count > 0:
+    printColor(f"📝 AI completion token stats (this run): min={ai_completion_tokens_min:,}, avg={ai_completion_tokens_sum//ai_response_tokens_count:,}, max={ai_completion_tokens_max:,} (over {ai_response_tokens_count} responses)", "green")
+    printColor(f"🧠 AI reasoning token stats  (this run): min={ai_reasoning_tokens_min:,}, avg={ai_reasoning_tokens_sum//ai_response_tokens_count:,}, max={ai_reasoning_tokens_max:,} (over {ai_response_tokens_count} responses)", "green")
+    printColor(f"🔢 AI generated token stats  (this run): min={ai_generated_tokens_min:,}, avg={ai_generated_tokens_sum//ai_response_tokens_count:,}, max={ai_generated_tokens_max:,} (over {ai_response_tokens_count} responses)", "green")
+if all_runs_tokens_count > 0:
+    estimated_label:str = "" if all_runs_tokens_count == ai_response_tokens_count else " - includes estimates from prior runs"
+    printColor(f"📝 AI completion token stats (all runs{estimated_label}): min={all_runs_completion_tokens_min:,}, avg={all_runs_completion_tokens_sum//all_runs_tokens_count:,}, max={all_runs_completion_tokens_max:,} (over {all_runs_tokens_count} responses)", "green")
+    printColor(f"🧠 AI reasoning token stats  (all runs{estimated_label}): min={all_runs_reasoning_tokens_min:,}, avg={all_runs_reasoning_tokens_sum//all_runs_tokens_count:,}, max={all_runs_reasoning_tokens_max:,} (over {all_runs_tokens_count} responses)", "green")
+    printColor(f"🔢 AI generated token stats  (all runs{estimated_label}): min={all_runs_generated_tokens_min:,}, avg={all_runs_generated_tokens_sum//all_runs_tokens_count:,}, max={all_runs_generated_tokens_max:,} (over {all_runs_tokens_count} responses)", "green")
 printColor(f"⚠ Opportunities with NO DATA (skipped AI): {no_data_opportunities}", "yellow")
 printColor(f"✅ Opportunities AI-processed this run: {ai_processed_opportunities}", "green")
 printColor(f"♻️  Opportunities skipped (report already existed): {skipped_opportunities}", "gray")
