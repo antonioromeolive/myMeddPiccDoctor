@@ -202,6 +202,11 @@ def parse_opportunities() -> None:
         current_opp.set_why_us(df.iloc[i, header_map["Why_Us_c__c"]])
         current_opp.set_why_now(df.iloc[i, header_map["Why_Now_c__c"]])
 
+        # Area-of-account fields - stored only, not sent to AI or output for now
+        current_opp.set_aoa_geo(df.iloc[i, header_map["aoa_0_Geo"]])
+        current_opp.set_aoa_pod(df.iloc[i, header_map["aoa_3_Pod"]])
+        current_opp.set_aoa_region(df.iloc[i, header_map["aoa_2_Region"]])
+
         add_opportunity(current_opp.opportunity_code, current_opp)
     #Now I got the list of Opportunities
     printColor(f"THE END - Found {num_of_rows} PRIORITIES", "green")
@@ -499,7 +504,28 @@ estimated_total_tokens:int=0 #for estimation only, take into account ALL "TOTAL 
 
 the_opportunity:Opportunity = None
 
-OPPORTUNITY_FILTER_LIST:list[str] = [] #if not empty, only process these opportunities (by name or code)
+# Processing filters loaded from the [opportunities] config section.
+# Each is a list of strings; empty = no filtering for that dimension.
+# Matching is case-insensitive partial match, OR within a list and AND across lists.
+GEO_FILTER_LIST :list[str] = rc.GEO_FILTER_LIST                #only process opportunities matching these geos
+REGION_FILTER_LIST:list[str] = rc.REGION_FILTER_LIST           #only process opportunities matching these regions
+POD_FILTER_LIST: list[str] = rc.POD_FILTER_LIST                #only process opportunities matching these pods
+OPPORTUNITY_FILTER_LIST:list[str] = rc.OPPORTUNITY_FILTER_LIST #only process these opportunities (by name, code or account name)
+
+def _matches_filter(value:str, filter_list:list[str]) -> bool:
+    """True if filter_list is empty (no filter) or value partially matches any
+    entry (case-insensitive). Used for the geo/region/pod processing filters."""
+    if not filter_list:
+        return True
+    value_lower:str = (value or "").lower()
+    return any(f.lower() in value_lower for f in filter_list)
+
+if GEO_FILTER_LIST or REGION_FILTER_LIST or POD_FILTER_LIST:
+    printColor(
+        f"Active area-of-account filters → GEO={GEO_FILTER_LIST or 'ANY'}, "
+        f"REGION={REGION_FILTER_LIST or 'ANY'}, POD={POD_FILTER_LIST or 'ANY'}",
+        "cyan"
+    )
 
 start_timer("1.6 Processing Opportunities LOOP")
 for the_opp_code, the_opportunity in opportunity_dict.items():
@@ -507,6 +533,8 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
     start_timer("1.6.1 Processing Single Opportunity")
     current_opportunity_number += 1
     the_opp_name: str = the_opportunity.opportunity_name
+
+
 
     if OPPORTUNITY_FILTER_LIST:
         is_in_filter: bool = False
@@ -519,6 +547,24 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             continue
         else:
             printColor(f"✓ Processing opportunity {the_opp_name} as it matches filter '{str(OPPORTUNITY_FILTER_LIST)}'", "green")
+
+    # Area-of-account filters: an opportunity must match ALL active geo/region/pod filters.
+    if GEO_FILTER_LIST or REGION_FILTER_LIST or POD_FILTER_LIST:
+        if not (_matches_filter(the_opportunity.aoa_geo, GEO_FILTER_LIST)
+                and _matches_filter(the_opportunity.aoa_region, REGION_FILTER_LIST)
+                and _matches_filter(the_opportunity.aoa_pod, POD_FILTER_LIST)):
+            printColor(
+                f"⚠ Skipping opportunity {the_opp_name} due to geo/region/pod filter "
+                f"(geo='{the_opportunity.aoa_geo}', region='{the_opportunity.aoa_region}', pod='{the_opportunity.aoa_pod}')",
+                "yellow"
+            )
+            continue
+        else:
+            printColor(
+                f"✓ Processing opportunity {the_opp_name} - matches geo/region/pod filter "
+                f"(geo='{the_opportunity.aoa_geo}', region='{the_opportunity.aoa_region}', pod='{the_opportunity.aoa_pod}')",
+                "green"
+            )
 
     print(f"\n{'='*80}")
     printColor(f"Opportunity {current_opportunity_number}/{total_opportunities}: {the_opp_name}", "green")
@@ -543,8 +589,16 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
     fully_qualified_totaljsonfilename = get_qualified_filename(
         the_opp_name, the_opp_code, f"TotalJson-{model_suffix}", "json", REPORT_DIR
     )
+    # Build a geo/region/pod folder hierarchy for the PDF, cleaning each level
+    # for filesystem safety. Skip any level that is empty or "N/A".
+    pdf_report_dir = REPORT_DIR
+    for aoa_level in (the_opportunity.aoa_geo, the_opportunity.aoa_region, the_opportunity.aoa_pod):
+        if aoa_level and aoa_level != "N/A":
+            pdf_report_dir = os.path.join(pdf_report_dir, clean_filename_simple(aoa_level))
+    os.makedirs(pdf_report_dir, exist_ok=True)
+
     fully_qualified_reportfilename = get_qualified_filename(
-        the_opp_name, the_opp_code, f"OpportunityReport-{model_suffix}", "pdf", REPORT_DIR
+        the_opp_name, the_opp_code, f"OpportunityReport-{model_suffix}", "pdf", pdf_report_dir
     )
     fully_qualified_conversation_filename = get_qualified_filename(
         the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR

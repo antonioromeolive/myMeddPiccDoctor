@@ -29,6 +29,18 @@ USE_AI_MAIN_VERSION = AIModelAzure54
 # Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
 USE_AI_METRIC_VERSION = AIModelAzure4o
 
+# --- Processing filters (optional) ----------------------------------------
+# Restrict which opportunities are processed. Each filter is a comma-separated
+# list; leave blank (or omit) to disable that filter. Matching is
+# case-insensitive partial match. Within one filter the entries are OR'd
+# (match any); across the geo/region/pod filters they are AND'd (must match
+# all). Example: GEO_FILTER = EMEA, APAC
+GEO_FILTER =
+REGION_FILTER =
+POD_FILTER =
+# Filter by opportunity name, code, or account name.
+OPPORTUNITY_FILTER =
+
 [accountplan]
 # Directory containing the source account plan Excel files
 ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans

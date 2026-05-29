@@ -635,8 +635,12 @@ def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
         if isinstance(manual_score, dict):
             row['3whys_qa_percentage'] = str(manual_score.get('percentage', 0))
 
-        # Individual WHY scores and details from subsections array
-        details = whys_data.get('details', whys_data.get('subsections', []))
+        # Individual WHY scores and details from subsections array.
+        # Note: in the current JSON shape `details` is a TOP-LEVEL key (sibling
+        # of `3WHYs`), so fall back to data['details'] when it isn't nested.
+        details = whys_data.get('details',
+                                whys_data.get('subsections',
+                                              data.get('details', [])))
         if isinstance(details, list):
             for detail in details:
                 if isinstance(detail, dict):
@@ -662,6 +666,8 @@ def flatten_opportunity_to_row(data: Dict[str, Any]) -> Dict[str, str]:
                     if isinstance(examples, list) and examples:
                         joined_examples = ' | '.join(remove_commas(e) for e in examples if e)
                         row[f'3whys_{detail_id}_examples'] = joined_examples
+                    else:
+                        row[f'3whys_{detail_id}_examples'] = 'N/A'
 
         # 3WHYs Q&A assessment - use stable column IDs from qa_column_mapping
         qa_assessment = whys_data.get('qa_assessment', [])

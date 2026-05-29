@@ -19,6 +19,13 @@ _cfg.read(_CONFIG_FILE, encoding="utf-8")
 def _get(section: str, key: str, default: str) -> str:
     return _cfg.get(section, key, fallback=default)
 
+def _get_list(section: str, key: str, default: str = "") -> list[str]:
+    """Read a comma-separated config value into a list of trimmed, non-empty
+    strings. Returns [] when the key is missing or blank (= no filtering).
+    """
+    raw = _cfg.get(section, key, fallback=default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
 def _load_header_mapping(config_file: str) -> dict:
     """Load header remapping from [header_mapping] section, preserving case.
     Returns dict {code_name: excel_name} e.g. {'Why_Us_c__c': 'Why_ANYONE_c__c'}.
@@ -44,6 +51,7 @@ def reload_config(config_file: str) -> None:
     global PARSED_ACCOUNT_CSV_DUMP, ACCOUNTLISTWITHMETRICFILENAME, ACCOUNT_WITHAIERRORS_FILEPATH
     global SOURCE_USE_CASES, LOGO1, LOGO2, HEADER_MAPPING
     global USE_AI_MAIN_VERSION, USE_AI_METRIC_VERSION
+    global GEO_FILTER_LIST, REGION_FILTER_LIST, POD_FILTER_LIST, OPPORTUNITY_FILTER_LIST
     global AP_USE_AI_MAIN_VERSION, AP_USE_AI_METRIC_VERSION
     global SCORE_THRESHOLD_HIGH, SCORE_THRESHOLD_MID
 
@@ -62,6 +70,10 @@ def reload_config(config_file: str) -> None:
     OPPORTUNITIES_WITHAIERRORS  = _get("opportunities", "OPPORTUNITIES_WITHAIERRORS",   "OpportunitiesWithAIERRORS.csv")
     USE_AI_MAIN_VERSION        = _get("opportunities", "USE_AI_MAIN_VERSION",          "AIModelAzure54")
     USE_AI_METRIC_VERSION      = _get("opportunities", "USE_AI_METRIC_VERSION",        "AIModelAzure4o")
+    GEO_FILTER_LIST            = _get_list("opportunities", "GEO_FILTER")
+    REGION_FILTER_LIST         = _get_list("opportunities", "REGION_FILTER")
+    POD_FILTER_LIST            = _get_list("opportunities", "POD_FILTER")
+    OPPORTUNITY_FILTER_LIST    = _get_list("opportunities", "OPPORTUNITY_FILTER")
 
     ACCOUNT_PLAN_SOURCE_DIR       = _get("accountplan", "ACCOUNT_PLAN_SOURCE_DIR",       "DATA/sources.accountplans")
     ACCOUNT_PLAN_REPORT_DIR       = _get("accountplan", "ACCOUNT_PLAN_REPORT_DIR",       "DATA/reports.accountplans")
@@ -96,6 +108,13 @@ LISTWITHMETRICFILENAME:str      = _get("opportunities", "LISTWITHMETRICFILENAME"
 OPPORTUNITIES_WITHAIERRORS:str  = _get("opportunities", "OPPORTUNITIES_WITHAIERRORS",   "OpportunitiesWithAIERRORS.csv")
 USE_AI_MAIN_VERSION:str        = _get("opportunities", "USE_AI_MAIN_VERSION",          "AIModelAzure54")
 USE_AI_METRIC_VERSION:str      = _get("opportunities", "USE_AI_METRIC_VERSION",        "AIModelAzure4o")
+
+# Opportunity processing filters (comma-separated; empty = no filtering).
+# Case-insensitive partial match. OR within a list, AND across the four lists.
+GEO_FILTER_LIST:list[str]         = _get_list("opportunities", "GEO_FILTER")
+REGION_FILTER_LIST:list[str]      = _get_list("opportunities", "REGION_FILTER")
+POD_FILTER_LIST:list[str]         = _get_list("opportunities", "POD_FILTER")
+OPPORTUNITY_FILTER_LIST:list[str] = _get_list("opportunities", "OPPORTUNITY_FILTER")
 
 #AccountPlan Files
 ACCOUNT_PLAN_SOURCE_DIR:str       = _get("accountplan", "ACCOUNT_PLAN_SOURCE_DIR",       "DATA/sources.accountplans")

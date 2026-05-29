@@ -93,6 +93,12 @@ class Opportunity():
         self.close_date:str = None
         self.stage_name:str = None
 
+        # Area-of-account fields from the original opportunity file.
+        # Stored only; not (yet) sent to AI or included in any output.
+        self.aoa_geo:str = None
+        self.aoa_pod:str = None
+        self.aoa_region:str = None
+
         self.close_plan:list[CloseEvent] = []
 
     def is_meddpicc_NA(self)->bool:
@@ -172,6 +178,15 @@ class Opportunity():
 
     def set_next_steps(self, next_steps: str) -> None:
         self.next_steps = null_data_cleaner(next_steps)
+
+    def set_aoa_geo(self, aoa_geo: str) -> None:
+        self.aoa_geo = null_data_cleaner(aoa_geo)
+
+    def set_aoa_pod(self, aoa_pod: str) -> None:
+        self.aoa_pod = null_data_cleaner(aoa_pod)
+
+    def set_aoa_region(self, aoa_region: str) -> None:
+        self.aoa_region = null_data_cleaner(aoa_region)
 
     def set_close_date(self, close_date: str) -> None:
         self.close_date = null_data_cleaner(close_date)

@@ -883,6 +883,32 @@ class MEDDPICCReport:
             """
         self.story.append(PageBreak())
     
+    @staticmethod
+    def _chunk_text(text: str, max_chars: int = 1200) -> List[str]:
+        """Split long text into chunks no longer than ``max_chars``.
+
+        Each chunk becomes its own card row so the surrounding table can break
+        between pages (a single table row can never split across pages, so an
+        over-long Paragraph would otherwise overflow the page frame and crash
+        rendering). Splits prefer whitespace boundaries to avoid cutting words.
+        """
+        text = text.strip()
+        if len(text) <= max_chars:
+            return [text]
+
+        chunks: List[str] = []
+        remaining = text
+        while len(remaining) > max_chars:
+            # Prefer to break at the last whitespace within the window.
+            split_at = remaining.rfind(' ', 0, max_chars)
+            if split_at <= 0:
+                split_at = max_chars  # no whitespace -> hard cut
+            chunks.append(remaining[:split_at].strip())
+            remaining = remaining[split_at:].strip()
+        if remaining:
+            chunks.append(remaining)
+        return chunks
+
     def create_component_card(self, item: Dict) -> Table:
         """Create a card for a MEDDPICC component."""
         card_elements = []
@@ -924,11 +950,15 @@ class MEDDPICCReport:
         if self.config.meddpicc_components.get('original_text', False):
             original_text = DataNormalizer.safe_get(item, 'original_text', '')
             if original_text and str(original_text).strip() and str(original_text).strip() != 'N/A':
-                original_text_escaped = escape(str(original_text))
                 card_elements.append(Paragraph("<b>Original Text:</b>", self.styles['CardTitle']))
-                card_elements.append(Paragraph(
-                    f"<i><font color='#555555'>{original_text_escaped}</font></i>",
-                    self.styles['CustomBody']))
+                # A table row cannot split across pages, so a single very long
+                # Paragraph here can exceed a full page frame and crash rendering.
+                # Break long source text into multiple paragraphs (one row each)
+                # so splitByRow can break the card between pages.
+                for chunk in self._chunk_text(str(original_text)):
+                    card_elements.append(Paragraph(
+                        f"<i><font color='#555555'>{escape(chunk)}</font></i>",
+                        self.styles['CustomBody']))
                 card_elements.append(Spacer(1, 0.1*inch))
 
         # QA Assessment
@@ -1028,7 +1058,10 @@ class MEDDPICCReport:
         for item in meddpicc_items:
             if isinstance(item, dict):
                 card = self.create_component_card(item)
-                self.story.append(KeepTogether(card))
+                # Append directly (no KeepTogether): the card table uses
+                # splitByRow=True so it can break across pages when its content
+                # is taller than a single page frame.
+                self.story.append(card)
                 self.story.append(Spacer(1, 0.12*inch))
         
         self.story.append(PageBreak())
@@ -1047,7 +1080,7 @@ class MEDDPICCReport:
         if isinstance(whys_data, dict) and whys_data:
             # Show parent 3WHYs summary card
             card = self.create_component_card(whys_data)
-            self.story.append(KeepTogether(card))
+            self.story.append(card)
             self.story.append(Spacer(1, 0.12*inch))
 
             # Show individual detail cards if they exist
@@ -1055,7 +1088,7 @@ class MEDDPICCReport:
             for detail_item in details:
                 if isinstance(detail_item, dict):
                     detail_card = self.create_component_card(detail_item)
-                    self.story.append(KeepTogether(detail_card))
+                    self.story.append(detail_card)
                     self.story.append(Spacer(1, 0.12*inch))
         else:
             self.story.append(Paragraph("No 3 WHYs data available.", self.styles['CustomBody']))
