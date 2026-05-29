@@ -14,13 +14,99 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak,
-                                 Table, TableStyle, Image, KeepTogether)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph as _RL_Paragraph,
+                                 Spacer, PageBreak, Table, TableStyle, Image,
+                                 KeepTogether)
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.pdfgen import canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.graphics.shapes import Drawing, Circle, Wedge, String, Rect
 from xml.sax.saxutils import escape
 import rom_const as rc
+
+# --- CJK (Japanese) glyph support -----------------------------------------
+# Standard ReportLab Type1 fonts (Helvetica/Times/Courier) have no glyphs for
+# Japanese characters, so any CJK codepoint renders as a "tofu" box. We lazily
+# register HeiseiKakuGo-W5 (a CIDFont that ships with ReportLab — no .ttf
+# needed) and wrap contiguous CJK runs in a <font name="..."> tag inside
+# Paragraph markup. Latin text continues to render in its original font.
+CJK_FONT_NAME = 'HeiseiKakuGo-W5'
+_CJK_FONT_REGISTERED = False
+_CJK_RE = re.compile(
+    r'[　-〿぀-ゟ゠-ヿ'
+    r'㐀-䶿一-鿿＀-￯]+'
+)
+_CJK_CHAR_RE = re.compile(
+    r'[　-〿぀-ゟ゠-ヿ'
+    r'㐀-䶿一-鿿＀-￯]'
+)
+
+
+def _ensure_cjk_font():
+    """Register the built-in CJK CIDFont once, on first need."""
+    global _CJK_FONT_REGISTERED
+    if _CJK_FONT_REGISTERED:
+        return True
+    try:
+        pdfmetrics.registerFont(UnicodeCIDFont(CJK_FONT_NAME))
+        _CJK_FONT_REGISTERED = True
+    except Exception:
+        _CJK_FONT_REGISTERED = False
+    return _CJK_FONT_REGISTERED
+
+
+def wrap_cjk(text):
+    """Wrap contiguous CJK runs in a font tag for ReportLab miniHTML.
+
+    Safe to call on strings that already contain markup: characters inside
+    <...> tags are passed through untouched. Returns the input unchanged when
+    no CJK is present or when font registration fails.
+    """
+    if not text:
+        return text
+    s = str(text)
+    if not _CJK_RE.search(s):
+        return s
+    if not _ensure_cjk_font():
+        return s
+
+    out = []
+    i = 0
+    n = len(s)
+    in_tag = False
+    while i < n:
+        ch = s[i]
+        if ch == '<':
+            in_tag = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == '>':
+            in_tag = False
+            out.append(ch)
+            i += 1
+            continue
+        if in_tag:
+            out.append(ch)
+            i += 1
+            continue
+        m = _CJK_RE.match(s, i)
+        if m:
+            out.append(f'<font name="{CJK_FONT_NAME}">{m.group(0)}</font>')
+            i = m.end()
+        else:
+            out.append(ch)
+            i += 1
+    return ''.join(out)
+
+
+def Paragraph(text, *args, **kwargs):
+    """Drop-in Paragraph that auto-wraps CJK runs in a CJK-capable font."""
+    if isinstance(text, str):
+        text = wrap_cjk(text)
+    return _RL_Paragraph(text, *args, **kwargs)
+# --------------------------------------------------------------------------
 
 def emphasize_working_phrases(text):
     """
@@ -132,13 +218,109 @@ class NumberedCanvas(canvas.Canvas):
             except:
                 pass
         
-        # Center: Account and Opportunity names
+        # Center: Account and Opportunity names (truncated to fit between logos)
         if self.account_name and self.opportunity_name:
-            center_text = f"{self.account_name} - {self.opportunity_name}"
-            self.setFont('Helvetica', 9)
             self.setFillColor(colors.HexColor('#666666'))
-            text_width = self.stringWidth(center_text, 'Helvetica', 9)
-            self.drawString((letter[0] - text_width) / 2, 0.25*inch, center_text)
+
+            latin_font = 'Helvetica'
+            size = 9
+            cjk_font = CJK_FONT_NAME if _ensure_cjk_font() else latin_font
+
+            def font_for(ch: str) -> str:
+                return cjk_font if _CJK_CHAR_RE.match(ch) else latin_font
+
+            def mixed_width(text: str) -> float:
+                # Sum widths run-by-run so CJK characters use the CJK font's
+                # metrics instead of being measured as missing Helvetica glyphs.
+                if not text:
+                    return 0.0
+                total = 0.0
+                run = []
+                run_font = None
+                for ch in text:
+                    f = font_for(ch)
+                    if run_font is None:
+                        run_font = f
+                        run.append(ch)
+                    elif f == run_font:
+                        run.append(ch)
+                    else:
+                        total += self.stringWidth(''.join(run), run_font, size)
+                        run = [ch]
+                        run_font = f
+                if run:
+                    total += self.stringWidth(''.join(run), run_font, size)
+                return total
+
+            def draw_mixed(x: float, y: float, text: str) -> None:
+                run = []
+                run_font = None
+                for ch in text:
+                    f = font_for(ch)
+                    if run_font is None:
+                        run_font = f
+                        run.append(ch)
+                    elif f == run_font:
+                        run.append(ch)
+                    else:
+                        s = ''.join(run)
+                        self.setFont(run_font, size)
+                        self.drawString(x, y, s)
+                        x += self.stringWidth(s, run_font, size)
+                        run = [ch]
+                        run_font = f
+                if run:
+                    s = ''.join(run)
+                    self.setFont(run_font, size)
+                    self.drawString(x, y, s)
+
+            # Available horizontal space between the left logo (ends ~1.65") and
+            # the right logo (starts at letter[0] - 1.8"), minus a small padding.
+            left_bound = 1.65 * inch
+            right_bound = letter[0] - 1.9 * inch
+            max_width = right_bound - left_bound
+
+            def fit(text: str) -> str:
+                if mixed_width(text) <= max_width:
+                    return text
+                ellipsis = '...'
+                ell_w = mixed_width(ellipsis)
+                lo, hi = 0, len(text)
+                while lo < hi:
+                    mid = (lo + hi + 1) // 2
+                    if mixed_width(text[:mid]) + ell_w <= max_width:
+                        lo = mid
+                    else:
+                        hi = mid - 1
+                return text[:lo].rstrip() + ellipsis if lo > 0 else ''
+
+            center_text = f"{self.account_name} - {self.opportunity_name}"
+            if mixed_width(center_text) > max_width:
+                sep = ' - '
+                sep_w = mixed_width(sep)
+                half = (max_width - sep_w) / 2
+
+                def fit_to(text: str, budget: float) -> str:
+                    if mixed_width(text) <= budget:
+                        return text
+                    ellipsis = '...'
+                    ell_w = mixed_width(ellipsis)
+                    lo, hi = 0, len(text)
+                    while lo < hi:
+                        mid = (lo + hi + 1) // 2
+                        if mixed_width(text[:mid]) + ell_w <= budget:
+                            lo = mid
+                        else:
+                            hi = mid - 1
+                    return text[:lo].rstrip() + ellipsis if lo > 0 else ellipsis
+
+                acct = fit_to(self.account_name, half)
+                opp = fit_to(self.opportunity_name, half)
+                center_text = f"{acct}{sep}{opp}"
+                center_text = fit(center_text)
+
+            text_width = mixed_width(center_text)
+            draw_mixed((letter[0] - text_width) / 2, 0.25*inch, center_text)
         
         # Right: Logo 2 and Page number
         if self.config.show_logos and self.logo2_path and os.path.exists(self.logo2_path):
@@ -456,6 +638,16 @@ class MEDDPICCReport:
             alignment=TA_LEFT,
             leading=11,
             fontName='Courier'
+        ))
+
+        self.styles.add(ParagraphStyle(
+            name='EventCellText',
+            parent=self.styles['BodyText'],
+            fontSize=7,
+            textColor=colors.HexColor('#333333'),
+            spaceAfter=0,
+            alignment=TA_LEFT,
+            leading=9
         ))
     
     def create_cover_page(self):
@@ -1004,26 +1196,26 @@ class MEDDPICCReport:
                             working_text = escape(str(working_part.strip()))
                 
                 # Truncate texts for table display
-                max_text_length = 50
+                max_text_length = 110
                 if len(working_text) > max_text_length:
                     working_text = working_text[:max_text_length-3] + '...'
                 if len(not_working_text) > max_text_length:
                     not_working_text = not_working_text[:max_text_length-3] + '...'
-                
+
                 # Truncate long event names
-                if len(name) > 35:
-                    name = name[:32] + '...'
-                
+                if len(name) > 60:
+                    name = name[:57] + '...'
+
                 # Create colored status cell
-                status_para = Paragraph(f'<font color="#{status_color.hexval()[2:]}">{status}</font>', 
-                                       self.styles['CustomBody'])
-                
+                status_para = Paragraph(f'<font color="#{status_color.hexval()[2:]}">{status}</font>',
+                                       self.styles['EventCellText'])
+
                 # Add row to table
                 row = [
-                    Paragraph(name, self.styles['CustomBody']),
+                    Paragraph(name, self.styles['EventCellText']),
                     status_para,
-                    Paragraph(working_text or '-', self.styles['CustomBody']),
-                    Paragraph(not_working_text or '-', self.styles['CustomBody'])
+                    Paragraph(working_text or '-', self.styles['EventCellText']),
+                    Paragraph(not_working_text or '-', self.styles['EventCellText'])
                 ]
                 table_data.append(row)
             
@@ -1107,8 +1299,8 @@ class MEDDPICCReport:
                     ('BOTTOMPADDING', (0, 1), (-1, 1), 10),
                     ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#667eea')),
                 ]))
-                self.story.append(stats_table)
-        
+                self.story.append(KeepTogether(stats_table))
+
         self.story.append(PageBreak())
     
     def create_data_quality_section(self):

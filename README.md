@@ -511,7 +511,7 @@ All output files are written to the directory specified by `OPPORTUNITIES_REPORT
 |------|-------------|
 | `{Opportunity}-{Code}-TotalJson-{Model}.json` | Full AI assessment with MEDDPICC scores, probability, and recommendations |
 | `{Opportunity}-{Code}-OpportunityReport-{Model}.pdf` | Professional PDF report with MEDDPICC charts and narrative |
-| `{Opportunity}-{Code}-OriginalOpportunityData-{Model}.txt` | Parsed opportunity data as sent to the AI |
+| `{Opportunity}-{Code}-OriginalOpportunityData.txt` | Parsed opportunity data as sent to the AI (model-independent) |
 | `{Opportunity}-{Code}-Conversation-{Model}.conv.txt` | Full AI conversation log |
 | `{Opportunity}-{Code}-FirstAIAnswer-{Model}.json` | Raw AI response before metric embedding |
 | `OpportunityListWithMetrics.csv` | Aggregate CSV with all opportunity scores |

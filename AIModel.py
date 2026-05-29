@@ -159,6 +159,18 @@ class AIModel(ABC):
     def get_last_error_message(self) -> str | None:
         return self._last_error_message
 
+    def get_last_call_prompt_tokens(self) -> int:
+        return self._last_call_prompt_tokens
+
+    def get_last_call_response_tokens(self) -> int:
+        return self._last_call_response_tokens
+
+    def get_last_call_reasoning_tokens(self) -> int:
+        return self._last_call_reasoning_tokens
+
+    def get_last_call_total_tokens(self) -> int:
+        return self._last_call_total_tokens
+
     @classmethod
     def is_configured(cls) -> bool:
         # Example implementation: Check if all required variables are set

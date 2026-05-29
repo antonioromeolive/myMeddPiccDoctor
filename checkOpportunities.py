@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 #import pandas as pd
 
+import csv
 import json
 import rom_const as rc
 import rom_util as ru
@@ -30,6 +31,7 @@ from AIModelAzure5 import AIModelAzure5
 from AIModelAzure51 import AIModelAzure51
 from AIModelAzure52 import AIModelAzure52
 from AIModelAzure54 import AIModelAzure54
+from AIModelAzure55 import AIModelAzure55
 from AIModelAzure4o import AIModelAzure4o
 
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
@@ -221,7 +223,7 @@ def parse_close_plans() -> None:
     #get the number of rows and columns
     num_of_rows: int = df.shape[0]
     num_of_columns: int = df.shape[1]
-    printColor(f"Found {num_of_rows-1} lines and {num_of_columns}", "green")
+    printColor(f"Found {num_of_rows-1} lines and {num_of_columns} columns", "green")
 
     #read the header row in a key map
     header_row = df.iloc[0]
@@ -238,7 +240,7 @@ def parse_close_plans() -> None:
 
     #iterate over the rows
     for i in range(num_of_rows):
-        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {df.iloc[i, header_map['Opportunity ID 18 Digit']]}", "blue")
+        printColor(f"Processing row {i} of {num_of_rows-1} - Opportunity {df.iloc[i, header_map['ID - 18 Digit']]}", "blue")
         #I create an initiative object from the excel columns
         #Opportunity,Account,Account Code,One,Priority,Rank Text,Rank,Strategic Priority,Description,Customer Owner,How We Will Help,# Linked Initiatives,Delete?,GTMP Priority,Display Name
         """
@@ -249,7 +251,7 @@ def parse_close_plans() -> None:
 
         #current_record_id:str = df.iloc[i, header_map["ClosePlan: Record ID"]]
 
-        current_opp_code:str = df.iloc[i, header_map["Opportunity ID 18 Digit"]]
+        current_opp_code:str = df.iloc[i, header_map["ID - 18 Digit"]]
         current_opp_name:str = df.iloc[i, header_map["Opportunity Name"]]
         
         #WAS: if current_record_id != previous_record_id:
@@ -258,7 +260,7 @@ def parse_close_plans() -> None:
             close_plan_count+=1
 
         current_close_event_id:str = df.iloc[i, header_map["CP: Event ID"]]
-        current_close_event_name:str = df.iloc[i, header_map["ITEM"]]
+        current_close_event_name:str = df.iloc[i, header_map["Name"]]
 
         close_event = CloseEvent(current_record_id, current_opp_name, current_opp_code, current_close_event_id, current_close_event_name)
 
@@ -290,7 +292,7 @@ def parse_opportunity_to_account() -> None:
     #get the number of rows and columns
     num_of_rows = df.shape[0]
     num_of_columns = df.shape[1]
-    printColor(f"Found {num_of_rows-1} lines and {num_of_columns}", "green")
+    printColor(f"Found {num_of_rows-1} lines and {num_of_columns} columns.", "green")
 
     #read the header row in a key map
     header_row = df.iloc[0]
@@ -383,11 +385,16 @@ except getopt.error as err:
 
 printColor(f"Configuration file: {os.path.abspath(rc._CONFIG_FILE)}", "cyan")
 
-def log_opportunities_with_no_ai_answer(opportunity_name:str, opportunity_code:str, received_answer:str, file_path:str):
-
-    overall_line: str = str(opportunity_name) + "," + str(opportunity_code) + "," + received_answer + "\n"
-    with open(file_path, "a", encoding="utf-8") as f2:
-        f2.write(overall_line)
+def log_opportunities_with_no_ai_answer(opportunity_name:str, opportunity_code:str, received_answer:str, file_path:str, detailed_reason:str=""):
+    def _strip_commas(value):
+        return str(value).replace(",", " ")
+    with open(file_path, "a", encoding="utf-8", newline="") as f2:
+        csv.writer(f2).writerow([
+            _strip_commas(opportunity_name),
+            _strip_commas(opportunity_code),
+            _strip_commas(received_answer),
+            _strip_commas(detailed_reason),
+        ])
     return
 
 
@@ -428,6 +435,8 @@ elif USE_AI_MAIN_VERSION == "AIModelAzure52":
     ai_model = AIModelAzure52()
 elif USE_AI_MAIN_VERSION == "AIModelAzure54":
     ai_model = AIModelAzure54()
+elif USE_AI_MAIN_VERSION == "AIModelAzure55":
+    ai_model = AIModelAzure55()    
 elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
     ai_model = AIModelAzure4o()
     
@@ -450,9 +459,8 @@ if os.path.exists(LISTWITHMETRICFILENAME):
     print(f"File {LISTWITHMETRICFILENAME} removed successfully")
 
 OPPORTUNITIES_WITHAIERRORS_FILEPATH:str = os.path.join(REPORT_DIR, rc.OPPORTUNITIES_WITHAIERRORS)
-labels:str = "Opportunity Name, Opportunity Code, AI Answer\n"
-with open(OPPORTUNITIES_WITHAIERRORS_FILEPATH, "w", encoding="utf-8") as f:
-    f.write(labels)
+with open(OPPORTUNITIES_WITHAIERRORS_FILEPATH, "w", encoding="utf-8", newline="") as f:
+    csv.writer(f).writerow(["Opportunity Name", "Opportunity Code", "AI Answer", "Detailed Reason"])
 
 results_data:list      = []
 dataframes_list:list   = []
@@ -530,7 +538,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
     
     # Generate all filenames
     fully_qualified_datapassedfilename = get_qualified_filename(
-        the_opp_name, the_opp_code, f"OriginalOpportunityData-{model_suffix}", "txt", REPORT_DIR
+        the_opp_name, the_opp_code, "OriginalOpportunityData", "txt", REPORT_DIR
     )
     fully_qualified_totaljsonfilename = get_qualified_filename(
         the_opp_name, the_opp_code, f"TotalJson-{model_suffix}", "json", REPORT_DIR
@@ -538,7 +546,10 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
     fully_qualified_reportfilename = get_qualified_filename(
         the_opp_name, the_opp_code, f"OpportunityReport-{model_suffix}", "pdf", REPORT_DIR
     )
-    
+    fully_qualified_conversation_filename = get_qualified_filename(
+        the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR
+    )
+
     # ========== STEP 1: Get or Create JSON ==========
     json_path = Path(fully_qualified_totaljsonfilename)
     
@@ -550,9 +561,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             final_json = f.read()
         estimated_total_tokens += ru.num_tokens_from_string(final_json, ai_model.get_model_name())
         # Estimate AI tokens from conversation file (last two messages: reasoning + answer)
-        conv_path = get_qualified_filename(
-            the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR
-        )
+        conv_path = fully_qualified_conversation_filename
         if Path(conv_path).exists():
             with open(conv_path, "r", encoding="utf-8") as f:
                 conv_lines = f.readlines()
@@ -591,10 +600,11 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         with open(fully_qualified_totaljsonfilename, 'w', encoding='utf-8') as f:
             f.write(final_json)
         printColor(f"✓ Written empty JSON for opportunity {the_opp_name}", "green")
-        # Write original data (even though empty)
+        # Write original data (even though empty) only if not already present
         final_message_to_AI = str(the_opportunity)
-        with open(fully_qualified_datapassedfilename, "w", encoding="utf-8") as f:
-            f.write(final_message_to_AI)
+        if not Path(fully_qualified_datapassedfilename).exists():
+            with open(fully_qualified_datapassedfilename, "w", encoding="utf-8") as f:
+                f.write(final_message_to_AI)
     
     else:
         ai_processed_opportunities += 1
@@ -749,13 +759,17 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
 
         ai_response = fix_json_if_wrong(ai_response)
         ai_elapsed = stop_timer(f"1.6.1.2 AI Call to {ai_model_name}")
+        last_call_prompt_tokens = ai_model.get_last_call_prompt_tokens()
+        last_call_response_tokens = ai_model.get_last_call_response_tokens()
+        last_call_reasoning_tokens = ai_model.get_last_call_reasoning_tokens()
+        last_call_total_tokens = ai_model.get_last_call_total_tokens()
 
         # Log token usage and timing for this AI call
         printColor(
-            f"   Tokens → prompt: {ai_model._last_call_prompt_tokens}, "
-            f"completion: {ai_model._last_call_response_tokens}, "
-            f"reasoning: {ai_model._last_call_reasoning_tokens}, "
-            f"total: {ai_model._last_call_total_tokens} | "
+            f"   Tokens → prompt: {last_call_prompt_tokens}, "
+            f"completion: {last_call_response_tokens}, "
+            f"reasoning: {last_call_reasoning_tokens}, "
+            f"total: {last_call_total_tokens} | "
             f"Elapsed: {ai_elapsed:.1f}s",
             "yellow"
         )
@@ -772,25 +786,25 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 with open(fully_qualified_first_ai_answer, "w", encoding="utf-8") as f:
                     f.write(ai_response)
                 # Track AI response token counts from API (completion + reasoning)
-                ai_completion_tokens_min = min(ai_completion_tokens_min, ai_model._last_call_response_tokens)
-                ai_completion_tokens_max = max(ai_completion_tokens_max, ai_model._last_call_response_tokens)
-                ai_completion_tokens_sum += ai_model._last_call_response_tokens
-                ai_reasoning_tokens_min = min(ai_reasoning_tokens_min, ai_model._last_call_reasoning_tokens)
-                ai_reasoning_tokens_max = max(ai_reasoning_tokens_max, ai_model._last_call_reasoning_tokens)
-                ai_reasoning_tokens_sum += ai_model._last_call_reasoning_tokens
-                ai_call_generated = ai_model._last_call_response_tokens + ai_model._last_call_reasoning_tokens
+                ai_completion_tokens_min = min(ai_completion_tokens_min, last_call_response_tokens)
+                ai_completion_tokens_max = max(ai_completion_tokens_max, last_call_response_tokens)
+                ai_completion_tokens_sum += last_call_response_tokens
+                ai_reasoning_tokens_min = min(ai_reasoning_tokens_min, last_call_reasoning_tokens)
+                ai_reasoning_tokens_max = max(ai_reasoning_tokens_max, last_call_reasoning_tokens)
+                ai_reasoning_tokens_sum += last_call_reasoning_tokens
+                ai_call_generated = last_call_response_tokens + last_call_reasoning_tokens
                 ai_generated_tokens_min = min(ai_generated_tokens_min, ai_call_generated)
                 ai_generated_tokens_max = max(ai_generated_tokens_max, ai_call_generated)
                 ai_generated_tokens_sum += ai_call_generated
                 ai_response_tokens_count += 1
                 # Also track for all-runs stats (using exact API values)
-                all_runs_completion_tokens_min = min(all_runs_completion_tokens_min, ai_model._last_call_response_tokens)
-                all_runs_completion_tokens_max = max(all_runs_completion_tokens_max, ai_model._last_call_response_tokens)
-                all_runs_completion_tokens_sum += ai_model._last_call_response_tokens
-                all_runs_reasoning_tokens_min = min(all_runs_reasoning_tokens_min, ai_model._last_call_reasoning_tokens)
-                all_runs_reasoning_tokens_max = max(all_runs_reasoning_tokens_max, ai_model._last_call_reasoning_tokens)
-                all_runs_reasoning_tokens_sum += ai_model._last_call_reasoning_tokens
-                all_runs_call_generated = ai_model._last_call_response_tokens + ai_model._last_call_reasoning_tokens
+                all_runs_completion_tokens_min = min(all_runs_completion_tokens_min, last_call_response_tokens)
+                all_runs_completion_tokens_max = max(all_runs_completion_tokens_max, last_call_response_tokens)
+                all_runs_completion_tokens_sum += last_call_response_tokens
+                all_runs_reasoning_tokens_min = min(all_runs_reasoning_tokens_min, last_call_reasoning_tokens)
+                all_runs_reasoning_tokens_max = max(all_runs_reasoning_tokens_max, last_call_reasoning_tokens)
+                all_runs_reasoning_tokens_sum += last_call_reasoning_tokens
+                all_runs_call_generated = last_call_response_tokens + last_call_reasoning_tokens
                 all_runs_generated_tokens_min = min(all_runs_generated_tokens_min, all_runs_call_generated)
                 all_runs_generated_tokens_max = max(all_runs_generated_tokens_max, all_runs_call_generated)
                 all_runs_generated_tokens_sum += all_runs_call_generated
@@ -798,10 +812,6 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 # Start with AI response
                 current_json: str = ai_response
                 #printColor(f"AI Result:\n{current_json}\n", "green")
-
-                fully_qualified_conversation_filename: str = get_qualified_filename(
-                    the_opp_name, the_opp_code, f"Conversation-{model_suffix}", "conv.txt", REPORT_DIR
-                )
 
                 # Embed all metrics
                 current_json = update_meddpicc_with_qa(current_json, 'metrics', the_meddpicc_metrics)
@@ -858,17 +868,34 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 
             except Exception as e:
                 printColor(f"✗ ERROR embedding metrics: {e} in opportunity {the_opp_name}", "red")
-                log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, 
-                                               str(e), OPPORTUNITIES_WITHAIERRORS_FILEPATH)                
+                conversation.add_message(rc.ROLE_INTERNAL,
+                                         f"EXCEPTION DURING METRIC EMBEDDING: {type(e).__name__}: {e}",
+                                         msg_type=rc.AIC_TYPE_INTERNAL, is_sticky=False)
+                conversation.save_conversation(fully_qualified_conversation_filename)
+                printColor(f"✓ Written CONVERSATION file (with failure marker): {fully_qualified_conversation_filename}", "pink")
+                log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code,
+                                               f"{e} | NO PDF GENERATED", OPPORTUNITIES_WITHAIERRORS_FILEPATH,
+                                               detailed_reason=type(e).__name__)
                 final_json = None
-        
+
         else:
             # AI call failed
-            returned_message = str(ai_response)
+            if ai_response is None:
+                returned_message = "AI CALL RETURNED NONE"
+            elif not ai_response.strip():
+                returned_message = "AI CALL RETURNED EMPTY RESPONSE"
+            else:
+                returned_message = f"INVALID JSON FROM AI: {ai_response[:500]}"
             printColor(f"✗ ERROR: Invalid AI response for opportunity {the_opp_name}", "red")
             printColor(f"  Message: {returned_message[:200]}...", "red")
-            log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, 
-                                               returned_message, OPPORTUNITIES_WITHAIERRORS_FILEPATH)
+            conversation.add_message(rc.ROLE_INTERNAL,
+                                     f"AI CALL FAILED: {returned_message}",
+                                     msg_type=rc.AIC_TYPE_INTERNAL, is_sticky=False)
+            conversation.save_conversation(fully_qualified_conversation_filename)
+            printColor(f"✓ Written CONVERSATION file (with failure marker): {fully_qualified_conversation_filename}", "pink")
+            log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code,
+                                               f"{returned_message} | NO PDF GENERATED", OPPORTUNITIES_WITHAIERRORS_FILEPATH,
+                                               detailed_reason=ai_model.get_last_error_message() or "")
             final_json = None
         ai_opp_elapsed = stop_timer("1.6.1 AI - Calling AI for Non-Empty Opportunity")
         ai_processing_total_time += ai_opp_elapsed
@@ -882,11 +909,12 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             printColor(f"✗ Failed to write CSV line. Opportunity {the_opp_name}", "red")
     else:
         printColor(f"⚠ Skipping CSV line - no valid JSON available. Opportunity {the_opp_name} is_empty = {is_empty}", "yellow")
-        
-        reason:str = "NO VALID JSON FOUND - NO PDF GENERATED"
+
         if is_empty:
-            reason:str = "EMPTY OPPORTUNITY - NO AI CALL"
-        log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code, reason, OPPORTUNITIES_WITHAIERRORS_FILEPATH)
+            # AI-failure branches already logged a specific reason; only log the empty case here.
+            log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code,
+                                                "EMPTY OPPORTUNITY - NO AI CALL",
+                                                OPPORTUNITIES_WITHAIERRORS_FILEPATH)
 
         continue  # Skip PDF generation too
     
