@@ -688,7 +688,7 @@ class MEDDPICCReport:
         # Key details table
         overall_score = DataNormalizer.safe_get(self.data, 'overall_score', {})
         total_score = DataNormalizer.safe_get(overall_score, 'total', 0)
-        max_score = DataNormalizer.safe_get(overall_score, 'max', 110)
+        max_score = DataNormalizer.safe_get(overall_score, 'max', 120)
         rating: str = escape(DataNormalizer.safe_get(self.data, 'overall_rating', 'N/A'))
         
         # Get probability data - try both locations
@@ -751,7 +751,7 @@ class MEDDPICCReport:
         # Overall score and assessment
         overall_score = DataNormalizer.safe_get(self.data, 'overall_score', {})
         score = DataNormalizer.ensure_numeric(DataNormalizer.safe_get(overall_score, 'total', 0))
-        max_score = DataNormalizer.ensure_numeric(DataNormalizer.safe_get(overall_score, 'max', 110))
+        max_score = DataNormalizer.ensure_numeric(DataNormalizer.safe_get(overall_score, 'max', 120))
 
         # Show overall score gauge and assessment
         if self.config.executive_components['gauge'] and self.config.executive_components['overall_assessment']:

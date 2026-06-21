@@ -90,6 +90,89 @@ def embed_original_text_in_sections(json_data, original_texts: dict):
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
+# Single source of truth for the scorecard total.
+# total = 8 MEDDPICC section scores + 3 WHY-detail scores + Close Plan score.
+# The 3WHYs PARENT score is a display-only roll-up and is intentionally NOT
+# summed here (counting both it and its 3 details would double-count to 130).
+OVERALL_SCORE_MAX: int = 120
+
+# Rating bands, expressed as (inclusive_upper_bound, label) in ascending order.
+_RATING_BANDS = [
+    (34, "poor"),
+    (64, "improvable"),
+    (89, "good"),
+    (OVERALL_SCORE_MAX, "excellent"),
+]
+
+
+def rating_for_total(total: int) -> str:
+    """Map a recomputed total to its rating band (see _RATING_BANDS)."""
+    for upper_bound, label in _RATING_BANDS:
+        if total <= upper_bound:
+            return label
+    return _RATING_BANDS[-1][1]
+
+
+def _score_of(section) -> int:
+    """Best-effort integer score of a section dict; 0 if missing/non-numeric."""
+    if not isinstance(section, dict):
+        return 0
+    try:
+        return int(section.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def recompute_overall_score(json_data):
+    """
+    Recompute overall_score.total / .max and overall_rating from the section
+    scores, so the report can never disagree with the parts the model returned.
+
+    total = sum(8 MEDDPICC scores) + sum(why, why_now, why_us scores)
+            + CLOSE_PLAN score
+    The 3WHYs parent score is NOT included (it is a display roll-up only).
+
+    Accepts a JSON string or a dict; returns the SAME type it was given.
+    """
+    was_string = isinstance(json_data, str)
+    if was_string:
+        data = json.loads(json_data)
+    elif isinstance(json_data, dict):
+        data = json_data
+    else:
+        raise TypeError("json_data must be either a JSON string or a dictionary")
+
+    total = 0
+
+    # 8 MEDDPICC section scores
+    for section in data.get("MEDDPICC", []) or []:
+        total += _score_of(section)
+
+    # 3 WHY-detail scores (why, why_now, why_us) - NOT the 3WHYs parent.
+    whys = data.get("3WHYs")
+    detail_ids = {"why", "why_now", "why_us"}
+    if isinstance(whys, dict):
+        for value in whys.values():
+            if isinstance(value, list):
+                for detail in value:
+                    if isinstance(detail, dict) and detail.get("id") in detail_ids:
+                        total += _score_of(detail)
+    elif isinstance(whys, list):
+        for detail in whys:
+            if isinstance(detail, dict) and detail.get("id") in detail_ids:
+                total += _score_of(detail)
+
+    # Close Plan parent score
+    total += _score_of(data.get("CLOSE_PLAN"))
+
+    data["overall_score"] = {"total": total, "max": OVERALL_SCORE_MAX}
+    data["overall_rating"] = rating_for_total(total)
+
+    if was_string:
+        return json.dumps(data, ensure_ascii=False, indent=2)
+    return data
+
+
 def update_meddpicc_with_qa(json_data, section_name, qa_string):
     """
     Updates a MEDDPICC JSON with Q&A data and manual scoring.

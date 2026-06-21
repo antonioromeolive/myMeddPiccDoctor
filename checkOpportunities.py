@@ -35,7 +35,7 @@ from AIModelAzure55 import AIModelAzure55
 from AIModelAzure4o import AIModelAzure4o
 
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
-from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa, embed_original_text_in_sections
+from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa, embed_original_text_in_sections, recompute_overall_score
 from file_utils import clean_filename_simple, write_to_csv, read_and_clean_excel, get_qualified_filename, remap_dataframe_headers
 
 from data_utils import null_data_cleaner, get_empty_json
@@ -67,7 +67,7 @@ USE_AI_METRIC_VERSION:str = rc.USE_AI_METRIC_VERSION
 
 os.makedirs(REPORT_DIR, exist_ok=True)
 
-from checkOpportunities_PROMPT import system_prompt_v1, system_prompt_v2, system_prompt_v3, system_prompt_v4
+from checkOpportunities_PROMPT import system_prompt_v1, system_prompt_v2, system_prompt_v3, system_prompt_v4, system_prompt_v4_json, system_prompt_v4_schema, MEDDPICC_SCORECARD_SCHEMA
 #change this t select the actual used prompt. the v1 is the "production" prompt, the others are variations for testing and comparison
 current_system_prompt: str = system_prompt_v4
 
@@ -135,6 +135,83 @@ def dump_opportunities(filename:str = rc.PARSED_OPPORTUNITY_CSV_DUMP) -> None:
         for l_opp_code, the_opp in opportunity_dict.items():
             f.write(f"{l_opp_code},{the_opp.opportunity_name}, {the_opp.account_name}, {the_opp.account_code}\n")
     printColor(f"Wrote opportunities dump file: {fully_qualified_dump_csv_filename}", "green")
+
+
+# #########################################################################
+# ##  JSON-FORMAT COMPARISON EXPERIMENT  -  TEMPORARY HELPER             ###
+# #########################################################################
+# Runs the SAME post-processing the main flow applies to the v4 answer
+# (embed Q&A, embed original text, add original data, recompute_overall_score,
+# add recap), then writes a TotalJson AND generates a PDF report for a
+# comparison variant. Purpose: produce TotalJson + report for variants 2 and 3
+# so the three can be compared and backward-compatibility of the report
+# pipeline can be tested against the json_object / json_schema outputs.
+#
+# >>> WHEN YOU PICK A FINAL VARIANT: delete this whole function and the two
+#     calls to it in the opportunity loop (each call is extra disk + a PDF
+#     render; the AI calls themselves are the experiment blocks in the loop).
+# #########################################################################
+def _experiment_build_variant_outputs(variant_suffix, response_str, the_opportunity,
+                                       the_opp_name, the_opp_code, qa_map, recap_text,
+                                       original_message, report_dir, pdf_dir):
+    """EXPERIMENT-ONLY. Build TotalJson + PDF for a comparison variant.
+    Returns the TotalJson path on success, else None. Never raises (so it can
+    never disturb the main flow)."""
+    if not (response_str and response_str.strip() and is_valid_json(response_str)):
+        printColor(f"⚠ [{variant_suffix}] not valid JSON - skipping TotalJson/report", "yellow")
+        return None
+    try:
+        current = response_str
+        # Same Q&A embedding the main flow does (order matches the main flow).
+        for section, qa in qa_map.items():
+            current = update_meddpicc_with_qa(current, section, qa)
+
+        original_texts = {
+            'metrics': the_opportunity.metric,
+            'economic_buyer': the_opportunity.economic_buyer,
+            'decision_criteria': the_opportunity.decision_criteria,
+            'decision_process': the_opportunity.decision_process,
+            'procurement_process': the_opportunity.procurement_process,
+            'identify_pain': the_opportunity.identify_pain,
+            'compelling_event': the_opportunity.compelling_event,
+            'champion': the_opportunity.champion,
+            'why': the_opportunity.why_change,
+            'why_now': the_opportunity.why_now,
+            'why_us': the_opportunity.why_us,
+        }
+        current = embed_original_text_in_sections(current, original_texts)
+        current = add_original_opportunity_data(current, original_message)
+        current = recompute_overall_score(current)           # same code-side total fix
+        current["opportunity_recap"] = recap_text
+        current_string = json.dumps(current, ensure_ascii=False, indent=2)
+
+        total_json_path = get_qualified_filename(
+            the_opp_name, the_opp_code, f"TotalJson-{variant_suffix}", "json", report_dir
+        )
+        with open(total_json_path, "w", encoding="utf-8") as f:
+            f.write(current_string)
+        printColor(f"✓ [{variant_suffix}] Written TotalJson: {total_json_path}", "green")
+
+        report_path = get_qualified_filename(
+            the_opp_name, the_opp_code, f"OpportunityReport-{variant_suffix}", "pdf", pdf_dir
+        )
+        report = MEDDPICCReport(
+            total_json_path, report_path,
+            logo1_path=logo1 if os.path.exists(logo1) else None,
+            logo2_path=logo2 if os.path.exists(logo2) else None
+        )
+        report.generate()
+        printColor(f"✓ [{variant_suffix}] Generated PDF report: {report_path}", "green")
+        return total_json_path
+    except Exception as exp_err:
+        # Backward-compat signal: a failure here means the report pipeline did
+        # NOT accept this variant's JSON shape. Logged, never fatal.
+        printColor(f"⚠ [{variant_suffix}] TotalJson/report build FAILED (main flow unaffected): {exp_err}", "yellow")
+        return None
+# #########################################################################
+# ##  END TEMPORARY HELPER                                              ###
+# #########################################################################
+
 
 SOURCE_OPPORTUNITIES:str = rc.OPPORTUNITIES_EXCEL_FILE
 def parse_opportunities() -> None:
@@ -828,6 +905,149 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             "yellow"
         )
 
+        # #####################################################################
+        # ##  JSON-FORMAT COMPARISON EXPERIMENT  -  TEMPORARY                ###
+        # #####################################################################
+        # We produce THREE outputs per opportunity to decide how to force JSON:
+        #
+        #   PROMPT / ENFORCEMENT                       FILES PRODUCED
+        #   v4         prose only          (VARIANT 1) FirstAIAnswer / TotalJson / OpportunityReport-<model>   <- MAIN FLOW
+        #   v4_json    json_object         (VARIANT 2) FirstAIAnswer / TotalJson / OpportunityReport-JSONMODE-<model>
+        #   v4_schema  json_schema strict  (VARIANT 3) FirstAIAnswer / TotalJson / OpportunityReport-SCHEMA-<model>
+        #
+        # Each variant block below: (1) makes its extra AI call, (2) saves its raw
+        # FirstAIAnswer, (3) runs the SAME post-processing as the main flow and
+        # emits its own TotalJson + PDF report (via _experiment_build_variant_outputs)
+        # so all three can be compared AND the report pipeline's backward
+        # compatibility with json_object / json_schema output can be verified.
+        # These blocks are COMPARISON-ONLY: nothing downstream reads their files;
+        # the rest of the program keeps using `ai_response`.
+        #
+        # >>> WHEN YOU DECIDE WHICH ONE TO KEEP (then this whole experiment) <<<
+        #   * Keep VARIANT 1 (current)  -> COMMENT OUT both blocks below
+        #                                  (and the v4_json / v4_schema imports).
+        #   * Adopt VARIANT 2 (json mode) -> in the MAIN call at line ~811 add
+        #       output_format={"type": "json_object"} and set
+        #       current_system_prompt = system_prompt_v4_json; delete both blocks.
+        #   * Adopt VARIANT 3 (strict schema) -> in the MAIN call add the
+        #       json_schema output_format shown in the VARIANT 3 block, set
+        #       current_system_prompt = system_prompt_v4_schema; delete both blocks.
+        # In all cases the two blocks below are TEMPORARY and should be removed
+        # once the decision is made (each one is an extra billed AI call).
+        # #####################################################################
+
+        # ---- VARIANT 2 : native JSON mode (json_object) --- COMMENT OUT TO DROP
+        try:
+            printColor(f"🤖 Querying JSON MODE {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
+
+            # Clone the exact same payload, then swap the system prompt (index 0)
+            # for the JSON variant. Copy the dicts so the original conversation
+            # payload is left untouched.
+            json_payload = [dict(m) for m in conversation.get_conversation_python_memory_payload()]
+            if json_payload:
+                json_payload[0]["content"] = system_prompt_v4_json
+
+            start_timer(f"1.6.1.2-JSONMODE AI Call to {ai_model_name}")
+            json_ai_response: str = ai_model.get_answer_from_messages(
+                json_payload, output_format={"type": "json_object"}
+            )
+            json_mode_elapsed = stop_timer(f"1.6.1.2-JSONMODE AI Call to {ai_model_name}")
+            printColor(
+                f"   JSON MODE → total tokens: {ai_model.get_last_call_total_tokens()} | "
+                f"Elapsed: {json_mode_elapsed:.1f}s "
+                f"(main flow was {ai_elapsed:.1f}s)",
+                "yellow"
+            )
+            json_ai_response = fix_json_if_wrong(json_ai_response)
+
+            fully_qualified_json_ai_answer: str = get_qualified_filename(
+                the_opp_name, the_opp_code, f"FirstAIAnswer-JSONMODE-{model_suffix}", "json", REPORT_DIR
+            )
+            with open(fully_qualified_json_ai_answer, "w", encoding="utf-8") as f:
+                f.write(json_ai_response)
+            printColor(f"✓ Written JSON-mode comparison answer: {fully_qualified_json_ai_answer}", "green")
+
+            # Full post-processing + TotalJson + PDF report for this variant.
+            _experiment_build_variant_outputs(
+                f"JSONMODE-{model_suffix}", json_ai_response, the_opportunity,
+                the_opp_name, the_opp_code,
+                {
+                    'metrics': the_meddpicc_metrics,
+                    'economic_buyer': the_meddpicc_economic_buyer,
+                    'decision_criteria': the_meddpicc_decision_criteria,
+                    'decision_process': the_meddpicc_decision_process,
+                    'procurement_process': the_meddpicc_procurement_process,
+                    'identify_pain': the_meddpicc_identify_pain,
+                    'compelling_event': the_meddpicc_compelling_event,
+                    'champion': the_meddpicc_champion,
+                    '3WHYs': the_3_whys,
+                },
+                the_meddpicc_recap, final_message_to_AI, REPORT_DIR, pdf_report_dir,
+            )
+        except Exception as json_mode_err:
+            printColor(f"⚠ JSON-mode comparison call failed (main flow unaffected): {json_mode_err}", "yellow")
+        # ---- END VARIANT 2 ---------------------------------------------------
+
+        # ---- VARIANT 3 : strict Structured Outputs (json_schema) - COMMENT OUT TO DROP
+        try:
+            printColor(f"🤖 Querying SCHEMA MODE {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
+            # Same payload, swap in the lean schema-oriented prompt.
+            schema_payload = [dict(m) for m in conversation.get_conversation_python_memory_payload()]
+            if schema_payload:
+                schema_payload[0]["content"] = system_prompt_v4_schema
+
+            start_timer(f"1.6.1.2-SCHEMA AI Call to {ai_model_name}")
+            schema_ai_response: str = ai_model.get_answer_from_messages(
+                schema_payload,
+                output_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "meddpicc_scorecard",
+                        "strict": True,
+                        "schema": MEDDPICC_SCORECARD_SCHEMA,
+                    },
+                },
+            )
+            schema_mode_elapsed = stop_timer(f"1.6.1.2-SCHEMA AI Call to {ai_model_name}")
+            printColor(
+                f"   SCHEMA MODE → total tokens: {ai_model.get_last_call_total_tokens()} | "
+                f"Elapsed: {schema_mode_elapsed:.1f}s "
+                f"(main flow was {ai_elapsed:.1f}s)",
+                "yellow"
+            )
+            schema_ai_response = fix_json_if_wrong(schema_ai_response)
+
+            fully_qualified_schema_ai_answer: str = get_qualified_filename(
+                the_opp_name, the_opp_code, f"FirstAIAnswer-SCHEMA-{model_suffix}", "json", REPORT_DIR
+            )
+            with open(fully_qualified_schema_ai_answer, "w", encoding="utf-8") as f:
+                f.write(schema_ai_response)
+            printColor(f"✓ Written schema-mode comparison answer: {fully_qualified_schema_ai_answer}", "green")
+
+            # Full post-processing + TotalJson + PDF report for this variant.
+            _experiment_build_variant_outputs(
+                f"SCHEMA-{model_suffix}", schema_ai_response, the_opportunity,
+                the_opp_name, the_opp_code,
+                {
+                    'metrics': the_meddpicc_metrics,
+                    'economic_buyer': the_meddpicc_economic_buyer,
+                    'decision_criteria': the_meddpicc_decision_criteria,
+                    'decision_process': the_meddpicc_decision_process,
+                    'procurement_process': the_meddpicc_procurement_process,
+                    'identify_pain': the_meddpicc_identify_pain,
+                    'compelling_event': the_meddpicc_compelling_event,
+                    'champion': the_meddpicc_champion,
+                    '3WHYs': the_3_whys,
+                },
+                the_meddpicc_recap, final_message_to_AI, REPORT_DIR, pdf_report_dir,
+            )
+        except Exception as schema_mode_err:
+            printColor(f"⚠ Schema-mode comparison call failed (main flow unaffected): {schema_mode_err}", "yellow")
+        # ---- END VARIANT 3 ---------------------------------------------------
+        # #####################################################################
+        # ##  END JSON-FORMAT COMPARISON EXPERIMENT                          ###
+        # #####################################################################
+
         # Validate and process AI response
         if ai_response and ai_response.strip() and is_valid_json(ai_response):
             try:
@@ -905,6 +1125,10 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 
                 # Add original opportunity data
                 current_json = add_original_opportunity_data(current_json, final_message_to_AI)
+
+                # Recompute overall_score.total/.max and overall_rating from the
+                # section scores so the report never disagrees with the parts.
+                current_json = recompute_overall_score(current_json)
 
                 # Add opportunity recap to JSON for report cover page
                 current_json["opportunity_recap"] = the_meddpicc_recap

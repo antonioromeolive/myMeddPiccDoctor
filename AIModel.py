@@ -387,14 +387,21 @@ class AIModel(ABC):
         return "\n".join(prompt_lines) + "\nAssistant:"
         
 
-    def get_answer_from_messages(self, l_chat_memory:list[dict[str, str]], oai_streaming_mode:bool=False)->str:
-        """this function take a conversation in input and pass to openai  
+    def get_answer_from_messages(self, l_chat_memory:list[dict[str, str]], oai_streaming_mode:bool=False, output_format:dict|None=None, print_answer:bool=False)->str:
+        """this function take a conversation in input and pass to openai
             it returns a string with the answer. The answer is NOT added to the conversation history
             The conversation should be obtained from the get_conversation_python_memory_payload() function
-            of the current conversation object (AIConversation). 
+            of the current conversation object (AIConversation).
             But in reality ANY conversation with the same format should work.
-            Returns the answer as a string. 
-            Returns NOANSWER_STRING if no answer has been received. 
+            Returns the answer as a string.
+            Returns NOANSWER_STRING if no answer has been received.
+
+            output_format: optional dict passed verbatim as the chat-completions
+            "response_format" parameter (e.g. {"type": "json_object"} for native
+            JSON mode, or {"type": "json_schema", "json_schema": {...}} for
+            Structured Outputs). When None (the default) the call behaves exactly
+            as before and no "response_format" is sent. Only applied to the chat
+            completions API.
         """
         debugLog("Question asked requested...passing to GPT", "red", "AIModel.getAnswerFromMessages()")
         OAI_FREQUENCY_PENALTY: float = rc.AITALKER_DEFAULT_OAI_FREQUENCY_PENALTY
@@ -491,6 +498,11 @@ class AIModel(ABC):
 
                     if is_reasoning:
                         params["reasoning_effort"] = REASONING_EFFORT
+
+                    if output_format is not None:
+                        params["response_format"] = output_format
+                        debugLog(f"Using response_format: {output_format}", "red", "DBG.AIModel-001a-fmt")
+
                     debugLog("Using chat completions...", "red", "DBG.AIModel-001a")
                     response = the_oai_client.chat.completions.create(**params)
                 elif use_completion_api:
@@ -546,6 +558,19 @@ class AIModel(ABC):
                         if tool_use_parm:
                             debugLog(f"Adding tool use instruction: {tool_use_parm}", "red", "AIModel.getAnswerFromMessages()")
                             params["tools"] = tool_use_parm
+
+                    if output_format is not None:
+                        # The Responses API takes structured-output config under
+                        # text.format, with the json_schema fields flattened (unlike
+                        # chat.completions, which nests them under a "json_schema" key).
+                        # Translate the chat-shaped dict the callers pass so the same
+                        # output_format value enforces on both APIs.
+                        responses_format = dict(output_format)
+                        if responses_format.get("type") == "json_schema" and "json_schema" in responses_format:
+                            nested = responses_format.pop("json_schema")
+                            responses_format = {"type": "json_schema", **nested}
+                        params["text"] = {"format": responses_format}
+                        debugLog(f"Using text.format: {responses_format}", "red", "DBG.AIModel-001c-fmt")
 
                     debugLog("Using responses...", "red", "DBG.AIModel-001c")
                     response = the_oai_client.responses.create(**params)
@@ -653,7 +678,8 @@ class AIModel(ABC):
                     #only supported by response API
                     if has_reasoning_summary and use_response_api:
                         self._last_reasoning_summary = oad.get_reasoning_summary(response)
-                        printColor(f"Reasoning: {self.get_last_reasoning_summary()}", "gray")
+                        if print_answer:
+                            printColor(f"Reasoning: {self.get_last_reasoning_summary()}", "gray")
                     else:
                         self._last_reasoning_summary = None
 
@@ -661,9 +687,9 @@ class AIModel(ABC):
                     self._last_call_response_tokens  = oad.get_completion_tokens(json_response)
                     self._last_call_reasoning_tokens = oad.get_reasoning_tokens(json_response)
                     self._last_call_total_tokens     = oad.get_total_tokens(json_response)
-
-                    printColorSameLine(f"{self.__class__.__name__}:", "cyan")
-                    printColor(answer, "green")
+                    if print_answer:
+                        printColorSameLine(f"{self.__class__.__name__}:", "cyan")
+                        printColor(answer, "green")
 
                 debugLog("BOT: " + answer, "red", "DBG.AIModel-006")
                 debugLog(f"Prompt tokens: {self._last_call_prompt_tokens}", "yellow", "AIModel.getAnswerFromMessages()")
