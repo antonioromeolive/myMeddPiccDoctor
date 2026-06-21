@@ -68,8 +68,13 @@ USE_AI_METRIC_VERSION:str = rc.USE_AI_METRIC_VERSION
 os.makedirs(REPORT_DIR, exist_ok=True)
 
 from checkOpportunities_PROMPT import system_prompt_v1, system_prompt_v2, system_prompt_v3, system_prompt_v4, system_prompt_v4_json, system_prompt_v4_schema, MEDDPICC_SCORECARD_SCHEMA
-#change this t select the actual used prompt. the v1 is the "production" prompt, the others are variations for testing and comparison
-current_system_prompt: str = system_prompt_v4
+#change this to select the actual used prompt.
+# ADOPTED: Variant 3 (strict json_schema). The main AI call below also passes the
+# matching json_schema output_format, so the API enforces the exact MEDDPICC scorecard
+# shape. To revert to the legacy prose flow, set this back to system_prompt_v4 AND drop
+# the output_format on the main get_answer_from_messages() call.
+# current_system_prompt: str = system_prompt_v4          # VARIANT 1 (prose) - legacy main-flow prompt
+current_system_prompt: str = system_prompt_v4_schema     # VARIANT 3 (strict json_schema) - ACTIVE main-flow prompt
 
 # Dictionary to store accounts
 opportunity_dict = {}
@@ -885,7 +890,21 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         printColorSameLine(f"{current_opportunity_number}/{total_opportunities} - {the_opp_name} - ", "pink")
         printColor(f"🤖 Querying {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
 
-        ai_response: str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+        # Variant 3 (strict json_schema) is the production format: the schema enforces the
+        # exact MEDDPICC scorecard shape on the Responses API. Conversation already carries
+        # system_prompt_v4_schema (current_system_prompt above). To revert to legacy prose,
+        # remove output_format here and set current_system_prompt = system_prompt_v4.
+        ai_response: str = ai_model.get_answer_from_messages(
+            conversation.get_conversation_python_memory_payload(),
+            output_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "meddpicc_scorecard",
+                    "strict": True,
+                    "schema": MEDDPICC_SCORECARD_SCHEMA,
+                },
+            },
+        )
         ai_reasoning: str = ai_model.get_last_reasoning_summary()
 
         ai_response = fix_json_if_wrong(ai_response)
@@ -936,6 +955,19 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         # once the decision is made (each one is an extra billed AI call).
         # #####################################################################
 
+        # #####################################################################
+        # ##  JSON-FORMAT COMPARISON EXPERIMENT  -  DISABLED                  ##
+        # ##  Variant 3 (strict json_schema) has been ADOPTED as the main     ##
+        # ##  flow (see current_system_prompt = system_prompt_v4_schema and    ##
+        # ##  the json_schema output_format on the main AI call above).        ##
+        # ##                                                                   ##
+        # ##  The two comparison blocks below (Variant 2 = json_object,        ##
+        # ##  Variant 3 = json_schema) are kept VERBATIM but disabled by the   ##
+        # ##  surrounding triple-quoted string. TO RE-ENABLE FOR A QUICK TEST: ##
+        # ##  delete the r''' line just below AND the matching ''' line just   ##
+        # ##  after '---- END VARIANT 3 ----'.                                 ##
+        # #####################################################################
+        r'''
         # ---- VARIANT 2 : native JSON mode (json_object) --- COMMENT OUT TO DROP
         try:
             printColor(f"🤖 Querying JSON MODE {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
@@ -1044,6 +1076,9 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         except Exception as schema_mode_err:
             printColor(f"⚠ Schema-mode comparison call failed (main flow unaffected): {schema_mode_err}", "yellow")
         # ---- END VARIANT 3 ---------------------------------------------------
+        '''
+        # ^^^^ END DISABLED JSON-FORMAT EXPERIMENT (delete the r''' opener above and
+        #      this ''' closer to re-enable Variant 2 / Variant 3 comparison blocks).
         # #####################################################################
         # ##  END JSON-FORMAT COMPARISON EXPERIMENT                          ###
         # #####################################################################
