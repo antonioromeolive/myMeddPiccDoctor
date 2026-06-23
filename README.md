@@ -287,6 +287,16 @@ Defaults when not specified in the properties file:
 | `checkOpportunities` | `AIModelAzure54` | `AIModelAzure4o` |
 | `checkAccountPlan` | `AIModelAzure4o` | `AIModelAzure4o` |
 
+#### Adding a new model
+
+Model selection is centralized in `ai_model_factory.py`, so both `checkOpportunities` and `checkAccountPlan` (and `manual_metrics`) pick up a new model automatically. To add one:
+
+1. **Create `AIModelAzure<N>.py`** — subclass `AIModel` and override only the per-model parts: the capability flags (`_IS_CHAT_SUPPORTED`, `_IS_RESPONSE_SUPPORTED`, `_IS_REASONING_SUPPORTED`), token limits, prices, and the model's `get_required_variables()` env-var list.
+2. **Register it** — add an `import` and one entry to `_MODEL_REGISTRY` in `ai_model_factory.py`. The dictionary key string **must** match the value used in `config.properties` (an unknown name logs a warning and falls back to `AIModelAzure4o`).
+3. **Configure its Azure environment variables** — `AZURE_GPT<N>_{KEY,EP,DEP,MODEL,VER}` (see [Azure OpenAI Environment Variables](#azure-openai-environment-variables)).
+4. **Select it** (optional) — set `USE_AI_MAIN_VERSION` and/or `USE_AI_METRIC_VERSION` to the new name in the properties file.
+5. **Update the docs** — add the new name to the *Supported values* list above and to the file-structure tree at the end of this README.
+
 ### Score Color Thresholds
 
 The `[thresholds]` section controls the percentage breakpoints used to color-code scores in PDF report charts (gauges, score bars, status flags). Both `checkOpportunities` and `checkAccountPlan` share the same thresholds.
