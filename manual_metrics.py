@@ -12,7 +12,7 @@ from AIConversation import AIConversation
 from AIModelAzure5 import AIModelAzure5
 from AIModelAzure4o import AIModelAzure4o
 
-def get_opportunity_recap(the_opportunity_text:str) -> str:
+def get_opportunity_recap(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -26,16 +26,16 @@ def get_opportunity_recap(the_opportunity_text:str) -> str:
     
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(2000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_metrics_rating(the_opportunity_text:str) -> str:
+def get_opportunity_metrics_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -56,8 +56,8 @@ def get_opportunity_metrics_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
@@ -65,7 +65,7 @@ def get_opportunity_metrics_rating(the_opportunity_text:str) -> str:
     return l_result
 
 
-def get_opportunity_economic_buyer_rating(the_opportunity_text:str) -> str:
+def get_opportunity_economic_buyer_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -81,15 +81,15 @@ def get_opportunity_economic_buyer_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_decision_criteria_rating(the_opportunity_text:str) -> str:
+def get_opportunity_decision_criteria_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -107,8 +107,8 @@ def get_opportunity_decision_criteria_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
@@ -116,7 +116,7 @@ def get_opportunity_decision_criteria_rating(the_opportunity_text:str) -> str:
     return l_result
 
 
-def get_opportunity_decision_process_rating(the_opportunity_text:str) -> str:
+def get_opportunity_decision_process_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -139,15 +139,15 @@ def get_opportunity_decision_process_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_procurement_process_rating(the_opportunity_text:str) -> str:
+def get_opportunity_procurement_process_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -168,15 +168,15 @@ def get_opportunity_procurement_process_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_identify_pain_rating(the_opportunity_text:str) -> str:
+def get_opportunity_identify_pain_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -194,8 +194,8 @@ def get_opportunity_identify_pain_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
@@ -203,7 +203,7 @@ def get_opportunity_identify_pain_rating(the_opportunity_text:str) -> str:
     return l_result
 
 
-def get_opportunity_champion_rating(the_opportunity_text:str) -> str:
+def get_opportunity_champion_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -220,15 +220,15 @@ def get_opportunity_champion_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_compelling_event_rating(the_opportunity_text:str) -> str:
+def get_opportunity_compelling_event_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -250,15 +250,15 @@ def get_opportunity_compelling_event_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_opportunity_3why_rating(the_opportunity_text:str) -> str:
+def get_opportunity_3why_rating(the_opportunity_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -277,8 +277,8 @@ def get_opportunity_3why_rating(the_opportunity_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_opportunity_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
@@ -286,7 +286,7 @@ def get_opportunity_3why_rating(the_opportunity_text:str) -> str:
     return l_result
 
 
-def get_strategic_priorities_metrics(the_account_text:str) -> str:
+def get_strategic_priorities_metrics(the_account_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -307,15 +307,15 @@ def get_strategic_priorities_metrics(the_account_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_account_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_initiatives_metrics(the_account_text:str) -> str:
+def get_initiatives_metrics(the_account_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -335,15 +335,15 @@ def get_initiatives_metrics(the_account_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_account_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_partner_metrics(the_account_text:str) -> str:
+def get_partner_metrics(the_account_text:str, ai_model=None) -> str:
     l_result:str = None
 
 
@@ -362,15 +362,15 @@ def get_partner_metrics(the_account_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_account_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_action_metrics(the_account_text:str) -> str:
+def get_action_metrics(the_account_text:str, ai_model=None) -> str:
     l_result:str = None
 
 
@@ -406,15 +406,15 @@ def get_action_metrics(the_account_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_account_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
 
     return l_result
 
-def get_use_case_metrics(the_account_text:str) -> str:
+def get_use_case_metrics(the_account_text:str, ai_model=None) -> str:
     l_result:str = None
     
     system_prompt = """
@@ -434,8 +434,8 @@ def get_use_case_metrics(the_account_text:str) -> str:
     conversation:AIConversation = AIConversation(system_prompt)
     conversation.add_message(rc.ROLE_USER, the_account_text)
     
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
+    if ai_model is None:
+        ai_model = AIModelAzure4o()
     ai_model.set_user_defined_response_tokens(4000)
     #ai_model_name:str = ai_model.get_model_name()
     l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())

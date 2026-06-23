@@ -28,6 +28,7 @@ from AIModelAzure51 import AIModelAzure51
 from AIModelAzure52 import AIModelAzure52
 from AIModelAzure54 import AIModelAzure54
 from AIModelAzure4o import AIModelAzure4o
+from ai_model_factory import create_ai_model
 
 
 from pathlib import Path
@@ -66,7 +67,7 @@ from extract_fields import (
 
 )
 
-from checkAccountPlan_PROMPT import system_prompt_v5
+from checkAccountPlan_PROMPT import system_prompt_v5, ACCOUNT_PLAN_SCORECARD_SCHEMA
 
 ############################################################
 ###     GLOBAL VARIABLES                                ###
@@ -761,23 +762,16 @@ dataframes_list:list   = []
 
 print("\n ")
 
-ai_model = None
-if USE_AI_MAIN_VERSION == "AIModelAzure51":
-    ai_model = AIModelAzure51()
-elif USE_AI_MAIN_VERSION == "AIModelAzure52":
-    ai_model = AIModelAzure52()
-elif USE_AI_MAIN_VERSION == "AIModelAzure54":
-    ai_model = AIModelAzure54()
-elif USE_AI_MAIN_VERSION == "AIModelAzure5":
-    ai_model = AIModelAzure5()
-elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
-    ai_model = AIModelAzure4o()
-
-#ai_model = AIModelAzure51()
-#ai_model = AIModelAzure5()
-#ai_model = AIModelAzure4o()
+# Main assessment model and per-section metric model are both selected from
+# config (USE_AI_MAIN_VERSION / USE_AI_METRIC_VERSION) via the factory.
+ai_model = create_ai_model(USE_AI_MAIN_VERSION)
 ai_model.set_user_defined_response_tokens(64000)
 ai_model_name:str = ai_model.get_model_name()
+
+# Model used for the account-plan section Q&A metric ratings (manual_metrics.*).
+metric_ai_model = create_ai_model(USE_AI_METRIC_VERSION)
+printColor(f"AI models → main: {ai_model_name} ({USE_AI_MAIN_VERSION}), "
+           f"metric: {metric_ai_model.get_model_name()} ({USE_AI_METRIC_VERSION})", "cyan")
 total_accounts = len(accounts_dict)
 
 logo1:str = rc.LOGO1
@@ -913,24 +907,37 @@ for the_account_code, the_account in accounts_dict.items():
         conversation.add_message(rc.ROLE_USER, final_message_to_AI, is_sticky = True)
         
         # Add all metrics to conversation
-        sp_metrics = get_strategic_priorities_metrics(final_message_to_AI)
+        sp_metrics = get_strategic_priorities_metrics(final_message_to_AI, metric_ai_model)
         conversation.add_message(rc.ROLE_USER, f"Strategic Priorities Metrics:\n{sp_metrics}\n", is_sticky=True)
         
-        initiatives_metrics = get_initiatives_metrics(final_message_to_AI)
+        initiatives_metrics = get_initiatives_metrics(final_message_to_AI, metric_ai_model)
         conversation.add_message(rc.ROLE_USER, f"Initiatives Metrics:\n{initiatives_metrics}\n", is_sticky=True)
         
-        partners_metrics = get_partner_metrics(final_message_to_AI)
+        partners_metrics = get_partner_metrics(final_message_to_AI, metric_ai_model)
         conversation.add_message(rc.ROLE_USER, f"Partners Metrics:\n{partners_metrics}\n", is_sticky=True)
         
-        actions_metrics = get_action_metrics(final_message_to_AI)
+        actions_metrics = get_action_metrics(final_message_to_AI, metric_ai_model)
         conversation.add_message(rc.ROLE_USER, f"Actions Metrics:\n{actions_metrics}\n", is_sticky=True)
         
-        use_cases_metrics = get_use_case_metrics(final_message_to_AI)
+        use_cases_metrics = get_use_case_metrics(final_message_to_AI, metric_ai_model)
         conversation.add_message(rc.ROLE_USER, f"Use Cases Metrics:\n{use_cases_metrics}\n", is_sticky=True)
         
         # Call AI
         printColor(f"🤖 Querying {ai_model_name}...", "cyan")
-        ai_response = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+        # Strict json_schema (Structured Outputs) enforces the exact account-plan
+        # scorecard shape on the API side, mirroring the opportunities pipeline.
+        # To revert to prompt-only JSON, drop the output_format argument below.
+        ai_response = ai_model.get_answer_from_messages(
+            conversation.get_conversation_python_memory_payload(),
+            output_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "account_plan_scorecard",
+                    "strict": True,
+                    "schema": ACCOUNT_PLAN_SCORECARD_SCHEMA,
+                },
+            },
+        )
         ai_response = fix_json_if_wrong(ai_response)
         
         # Validate AI response

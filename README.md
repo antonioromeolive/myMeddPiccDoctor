@@ -115,7 +115,7 @@ cp config.properties.template config.properties
 
 Each AI model requires a set of environment variables to be configured. Set these in your shell environment before running the programs.
 
-### GPT-4o (default model for checkOpportunities)
+### GPT-4o (default metric model for both programs; default main model for checkAccountPlan)
 
 | Variable | Description | Example |
 |----------|-------------|---------|
@@ -145,7 +145,7 @@ Each AI model requires a set of environment variables to be configured. Set thes
 | `AZURE_GPT51_MODEL` | Model name | `gpt-5.1` |
 | `AZURE_GPT51_VER` | API version | `2024-12-01-preview` |
 
-### GPT-5.2 (default model for checkAccountPlan)
+### GPT-5.2
 
 | Variable | Description | Example |
 |----------|-------------|---------|
@@ -155,7 +155,7 @@ Each AI model requires a set of environment variables to be configured. Set thes
 | `AZURE_GPT52_MODEL` | Model name | `gpt-5.2` |
 | `AZURE_GPT52_VER` | API version | `2024-12-01-preview` |
 
-### GPT-5.4
+### GPT-5.4 (default main model for checkOpportunities)
 
 | Variable | Description | Example |
 |----------|-------------|---------|
@@ -165,7 +165,17 @@ Each AI model requires a set of environment variables to be configured. Set thes
 | `AZURE_GPT54_MODEL` | Model name | `gpt-5.4` |
 | `AZURE_GPT54_VER` | API version | `2024-12-01-preview` |
 
-> **Note:** You only need to configure the environment variables for the model(s) you intend to use. The program checks which models are configured at startup. At minimum, configure GPT-4o variables for `checkOpportunities` and GPT-5.2 variables for `checkAccountPlan`.
+### GPT-5.5
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `AZURE_GPT55_KEY` | API key | `ab12cd34...` |
+| `AZURE_GPT55_EP` | Endpoint URL (base URL, used with OpenAI client) | `https://my-resource.openai.azure.com/...` |
+| `AZURE_GPT55_DEP` | Deployment name | `gpt-55-deployment` |
+| `AZURE_GPT55_MODEL` | Model name | `gpt-5.5` |
+| `AZURE_GPT55_VER` | API version | `2024-12-01-preview` |
+
+> **Note:** You only need to configure the environment variables for the model(s) you intend to use. The program checks which models are configured at startup. At minimum, configure GPT-5.4 and GPT-4o variables for `checkOpportunities` (main + metric models) and GPT-4o variables for `checkAccountPlan`.
 
 **Example (bash):**
 
@@ -268,7 +278,7 @@ AI model endpoints, deployments, and API keys are configured in the `AIModelAzur
 | `USE_AI_MAIN_VERSION` | Model used for the main assessment call (the large Q&A evaluation) |
 | `USE_AI_METRIC_VERSION` | Model used for the individual metric rating functions |
 
-Supported values: `AIModelAzure4o` (GPT-4o), `AIModelAzure5` (GPT-5), `AIModelAzure51` (GPT-5.1), `AIModelAzure52` (GPT-5.2), `AIModelAzure54` (GPT-5.4).
+Supported values: `AIModelAzure4o` (GPT-4o), `AIModelAzure5` (GPT-5), `AIModelAzure51` (GPT-5.1), `AIModelAzure52` (GPT-5.2), `AIModelAzure54` (GPT-5.4), `AIModelAzure55` (GPT-5.5).
 
 Defaults when not specified in the properties file:
 
@@ -616,7 +626,8 @@ checkAccountPlanV3/
 ├── AIModelAzure51.py            # Azure GPT-5.1 implementation
 ├── AIModelAzure52.py            # Azure GPT-5.2 implementation
 ├── AIModelAzure54.py            # Azure GPT-5.4 implementation
-├── AIModelFactory.py            # Factory for AI model instantiation
+├── AIModelAzure55.py            # Azure GPT-5.5 implementation
+├── ai_model_factory.py          # Maps the config model-name string to an AIModel instance
 ├── AIConversation.py            # Multi-turn conversation management
 ├── manual_metrics.py            # MEDDPICC Q&A assessment via AI
 ├── metric_parser.py             # Metric embedding into JSON

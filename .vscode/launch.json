@@ -4,13 +4,15 @@
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
-    
+
+
+
 
     
 
 
         {
-            "name": "OPPORTUNITIES",
+            "name": "OPPORTUNITIES (TEST)",
             "type": "debugpy",
             "request": "launch",
             "program": "checkOpportunities.py",
@@ -20,10 +22,10 @@
             ]
         },
         {
-            "name": "ACCOUNT PLANS",
+            "name": "ACCOUNT PLANS (TEST)",
             "type": "debugpy",
             "request": "launch",
-            "program": "checkAccountPlans.py",
+            "program": "checkAccountPlan.py",
             "console": "externalTerminal",
             "args": [
                 "-p", "config.properties"
