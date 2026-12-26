@@ -6,11 +6,8 @@
 # ---------------------------------------------------------------------------
 from datetime import date
 from account_classes import StrategicPriority, Initiative, Partner, Account, Action
-from rom_printing_utils import printColor, printColorSameLine, debugLog, debugLogArray, printCredits
-import rom_const as rc
-from AIConversation import AIConversation
-from AIModelAzure5 import AIModelAzure5
-from AIModelAzure4o import AIModelAzure4o
+from ai_access import ask_metric
+from rom_printing_utils import printColor
 
 def get_opportunity_recap(the_opportunity_text:str) -> str:
     l_result:str = None
@@ -24,14 +21,7 @@ def get_opportunity_recap(the_opportunity_text:str) -> str:
     Only give me the recap. do NOT include explanations, comments, special characters, bullet points.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(2000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -53,14 +43,7 @@ def get_opportunity_metrics_rating(the_opportunity_text:str) -> str:
     
     #5) Is there a consensus on the relevance of these metrics to the "Why Us" qualification?
 
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -78,14 +61,7 @@ def get_opportunity_economic_buyer_rating(the_opportunity_text:str) -> str:
     Only output the two questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -104,14 +80,7 @@ def get_opportunity_decision_criteria_rating(the_opportunity_text:str) -> str:
     Only output the FOUR questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -136,14 +105,7 @@ def get_opportunity_decision_process_rating(the_opportunity_text:str) -> str:
     Only output the SIX questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -165,14 +127,7 @@ def get_opportunity_procurement_process_rating(the_opportunity_text:str) -> str:
     Only output the FIVE questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -191,14 +146,7 @@ def get_opportunity_identify_pain_rating(the_opportunity_text:str) -> str:
     Only output the FOUR questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -217,14 +165,7 @@ def get_opportunity_champion_rating(the_opportunity_text:str) -> str:
     Only output the TWO questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -247,14 +188,7 @@ def get_opportunity_compelling_event_rating(the_opportunity_text:str) -> str:
     Only output the SEVEN questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -274,14 +208,7 @@ def get_opportunity_3why_rating(the_opportunity_text:str) -> str:
     Only output the FOUR questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_opportunity_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("opportunities", system_prompt, the_opportunity_text)
 
     return l_result
 
@@ -304,14 +231,7 @@ def get_strategic_priorities_metrics(the_account_text:str) -> str:
     Only output the seven questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_account_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("accountplan", system_prompt, the_account_text)
 
     return l_result
 
@@ -332,14 +252,7 @@ def get_initiatives_metrics(the_account_text:str) -> str:
 
     Only output the six questions followed by the answers on the same line. Do not add any other text.
     """
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_account_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("accountplan", system_prompt, the_account_text)
 
     return l_result
 
@@ -359,14 +272,7 @@ def get_partner_metrics(the_account_text:str) -> str:
     Only output the five questions followed by the answers on the same line. Do not add any other text.
     """
     
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_account_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("accountplan", system_prompt, the_account_text)
 
     return l_result
 
@@ -403,14 +309,7 @@ def get_action_metrics(the_account_text:str) -> str:
     
     Only output the five questions followed by the answers on the same line. Do not add any other text.
     """
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_account_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("accountplan", system_prompt, the_account_text)
 
     return l_result
 
@@ -431,19 +330,14 @@ def get_use_case_metrics(the_account_text:str) -> str:
     Only output the six questions followed by the answers on the same line. Do not add any other text.
     """
 
-    conversation:AIConversation = AIConversation(system_prompt)
-    conversation.add_message(rc.ROLE_USER, the_account_text)
-    
-    #ai_model = AIModelAzure5()
-    ai_model = AIModelAzure4o()
-    ai_model.set_user_defined_response_tokens(4000)
-    #ai_model_name:str = ai_model.get_model_name()
-    l_result:str = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+    l_result = ask_metric("accountplan", system_prompt, the_account_text)
 
     return l_result
 
 
 if __name__ == "__main__":
+    import app_home
+    app_home.start()
     # Sample JSON data 
     sample_report = """
     ================================================================================

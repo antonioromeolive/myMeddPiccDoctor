@@ -1,9 +1,13 @@
-pyperclip
-keyboard
-tiktoken
-openai
-pandas
-openpyxl
-reportlab
-json-repair
-json-repair
+# Direct dependencies, tested with Python 3.13 (Python 3.12 or newer)
+pandas==3.1.2
+openpyxl==3.1.5
+reportlab==5.2.0
+json-repair==0.64.10
+keyboard==0.13.5
+# romlib (AI models and conversations)
+openai==3.46.0
+anthropic==2.6.0
+ollama==0.6.3
+httpx==0.28.1
+prompt-toolkit==3.0.53
+tiktoken==0.14.0

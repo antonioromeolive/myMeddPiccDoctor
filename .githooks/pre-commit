@@ -1,0 +1,77 @@
+#!/usr/bin/env python
+# ------------------------------------------------------------------------------
+# File:          .githooks/pre-commit
+# Project:       MeddPiccChecker
+# Author:        Antonio Romeo
+# Copyright (c) 2024-2026 Antonio Romeo
+# License:       MIT - see LICENSE.TXT in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
+# Refreshes version.txt and the File / Version / Last modified header lines of the staged .py files
+# Version is major.minor.<commit number>: major.minor are edited by hand in version.txt,
+# the commit number is the number of commits before this one (the first commit is 1.0.0).
+# label is the latest git tag reachable from HEAD (empty when there is none).
+# Enable once per clone with: git config core.hooksPath .githooks
+import re
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+
+def git(*args, stdin=None) -> bytes:
+    return subprocess.run(["git", *args], input=stdin, capture_output=True, check=True).stdout
+
+
+def git_or_empty(*args) -> str:
+    try:
+        return git(*args).decode().strip()
+    except subprocess.CalledProcessError:   # no HEAD yet (first commit), no tags...
+        return ""
+
+
+version_file = Path("version.txt")          # hooks run from the root of the working tree
+info = {}
+if version_file.exists():
+    info = dict(line.split("=", 1) for line in version_file.read_text(encoding="utf-8").splitlines() if "=" in line)
+major_minor = ".".join(info.get("version", "1.0.0").split(".")[:2])
+version = f"{major_minor}.{git_or_empty('rev-list', '--count', 'HEAD') or 0}"
+now = datetime.now()
+version_file.write_text(f"version={version}\ndate={now:%Y-%m-%d %H:%M:%S}\nlabel={git_or_empty('describe', '--tags', '--abbrev=0')}\n",
+                        encoding="utf-8", newline="\n")
+git("add", "version.txt")
+
+
+# version / date constants of the program files, used when version.txt is missing (the GUI also shows its own one)
+VERSION_CONSTANTS = {}
+
+
+def stamp(data: bytes, name: str) -> bytes:
+    """Update the header fields (everything before the SPDX line); files without the standard header are left alone.
+    In the VERSION_CONSTANTS files also their version / date constants."""
+    if name in VERSION_CONSTANTS:
+        version_constant, date_constant = VERSION_CONSTANTS[name]
+        for constant, value in ((version_constant, version), (date_constant, f"{now:%Y-%m-%d %H:%M:%S}")):
+            data = re.sub(rb'(?m)^(' + constant + rb'\s*=\s*")[^"\r\n]*"', lambda m: m.group(1) + value.encode() + b'"', data, count=1)
+    end = data.find(b"# SPDX-License-Identifier:")
+    if end < 0:
+        return data
+    head = data[:end]
+    for field, value in ((b"File:", name), (b"Version:", version), (b"Last modified:", f"{now:%Y-%m-%d}")):
+        head = re.sub(rb"(?m)^(# " + re.escape(field) + rb" *)[^\r\n]*", lambda m: m.group(1) + value.encode(), head, count=1)
+    return head + data[end:]
+
+
+staged = git("diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR").decode().split("\0")
+for path in (p for p in staged if p.endswith(".py") and not p.startswith("romlib/")):   # romlib is a copy, never changed here
+    name = Path(path).name
+    # stamp the staged content itself, so changes that are not staged (git add -p) stay out of the commit
+    staged_data = git("show", f":{path}")
+    new_data = stamp(staged_data, name)
+    if new_data == staged_data:
+        continue
+    mode = git("ls-files", "-s", "--", path).split()[0].decode()
+    blob = git("hash-object", "-w", "--no-filters", "--stdin", stdin=new_data).decode().strip()
+    git("update-index", "--cacheinfo", f"{mode},{blob},{path}")
+    work_file = Path(path)
+    if work_file.exists():
+        work_file.write_bytes(stamp(work_file.read_bytes(), name))

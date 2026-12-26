@@ -1,0 +1,5 @@
+Copied from myLocalChat by update_romlib.py: do not edit the files of this folder.
+commit f8843a990ba35c7099660fcc521dc948f66b61c2 2026-12-25
+romlib.aiconversation 1.4.1
+romlib.aimodel 1.1.0
+romlib.ini 1.0.0

@@ -18,16 +18,14 @@ if sys.platform == "win32":
     import msvcrt
 
 import pandas as pd
+import app_home
+app_home.start()      # before rom_const, which reads the settings of the home folder when imported
+import ai_access
 import rom_util as ru
 import rom_const as rc
 
 from rom_printing_utils import printColor
-from AIConversation import AIConversation
-from AIModelAzure5 import AIModelAzure5
-from AIModelAzure51 import AIModelAzure51
-from AIModelAzure52 import AIModelAzure52
-from AIModelAzure54 import AIModelAzure54
-from AIModelAzure4o import AIModelAzure4o
+from romlib.aiconversation import AIConversation
 
 
 from pathlib import Path
@@ -74,8 +72,6 @@ from checkAccountPlan_PROMPT import system_prompt_v5
 SOURCE_DIR:str    = rc.ACCOUNT_PLAN_SOURCE_DIR
 REPORT_DIR:str    = rc.ACCOUNT_PLAN_REPORT_DIR
 os.makedirs(REPORT_DIR, exist_ok=True)
-USE_AI_MAIN_VERSION:str   = rc.AP_USE_AI_MAIN_VERSION
-USE_AI_METRIC_VERSION:str = rc.AP_USE_AI_METRIC_VERSION
 
 # Dictionary to store accounts
 accounts_dict = {}
@@ -564,7 +560,9 @@ def showHelp() -> None:
     Options:
     -h, --help                      Show this help message and exit.
     -p, --properties <file>         Use an alternative properties file
-                                    (default: config.properties).
+                                    (default: config.properties of the home folder).
+        --home <folder>             The home folder: settings, models, sources, reports, logs
+                                    (default: MEDDPICCCHECKER_HOME, else ~/.MeddPiccChecker).
 
     """)
     return
@@ -579,7 +577,7 @@ argumentList: list[str] = sys.argv[1:]
 # Options
 options = "hp:"
 # Long options
-long_options: list[str] = ["help", "properties="]
+long_options: list[str] = ["help", "properties=", "home="]
 
 try:
     printColor("Parsing command line arguments....\n" + str(argumentList), "gray")
@@ -591,7 +589,11 @@ try:
         if currentArgument in ("-h", "--help"):
             showHelp()
             os._exit(0)
+        elif currentArgument == "--home":
+            pass        # already used by app_home.start()
         elif currentArgument in ("-p", "--properties"):
+            if not os.path.isfile(currentValue):
+                currentValue = app_home.resolve_home_path(currentValue)     # not in the current folder: in the home
             if os.path.isfile(currentValue):
                 printColor("Using properties file: " + currentValue, "green")
                 rc.reload_config(currentValue)
@@ -604,8 +606,6 @@ try:
                 SOURCE_USE_CASES = rc.SOURCE_USE_CASES
                 SOURCE_INITIATIVES = rc.SOURCE_INITIATIVES
                 SOURCE_PARTNERS = rc.SOURCE_PARTNERS
-                USE_AI_MAIN_VERSION = rc.AP_USE_AI_MAIN_VERSION
-                USE_AI_METRIC_VERSION = rc.AP_USE_AI_METRIC_VERSION
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -761,22 +761,12 @@ dataframes_list:list   = []
 
 print("\n ")
 
-ai_model = None
-if USE_AI_MAIN_VERSION == "AIModelAzure51":
-    ai_model = AIModelAzure51()
-elif USE_AI_MAIN_VERSION == "AIModelAzure52":
-    ai_model = AIModelAzure52()
-elif USE_AI_MAIN_VERSION == "AIModelAzure54":
-    ai_model = AIModelAzure54()
-elif USE_AI_MAIN_VERSION == "AIModelAzure5":
-    ai_model = AIModelAzure5()
-elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
-    ai_model = AIModelAzure4o()
-
-#ai_model = AIModelAzure51()
-#ai_model = AIModelAzure5()
-#ai_model = AIModelAzure4o()
-ai_model.set_user_defined_response_tokens(64000)
+try:
+    ai_model = ai_access.create_model("accountplan", ai_access.MAIN, 64000)
+    ai_access.create_model("accountplan", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
+except ai_access.AIConfigurationError as e:
+    printColor(f"✗ ERROR: {e}", "red")
+    sys.exit(1)
 ai_model_name:str = ai_model.get_model_name()
 total_accounts = len(accounts_dict)
 
@@ -796,7 +786,7 @@ REPORT_SECTIONS.update({
     'original_data': True  # Original text data at the end
 })
 
-dump_accounts(os.path.join(REPORT_DIR, rc.PARSED_ACCOUNT_CSV_DUMP))
+dump_accounts(rc.PARSED_ACCOUNT_CSV_DUMP)
 
 #create a new AccountListWithMetrics.csv
 ACCOUNTLISTWITHMETRICFILENAME:str = os.path.join(REPORT_DIR, rc.ACCOUNTLISTWITHMETRICFILENAME)
@@ -913,24 +903,27 @@ for the_account_code, the_account in accounts_dict.items():
         conversation.add_message(rc.ROLE_USER, final_message_to_AI, is_sticky = True)
         
         # Add all metrics to conversation
-        sp_metrics = get_strategic_priorities_metrics(final_message_to_AI)
-        conversation.add_message(rc.ROLE_USER, f"Strategic Priorities Metrics:\n{sp_metrics}\n", is_sticky=True)
-        
-        initiatives_metrics = get_initiatives_metrics(final_message_to_AI)
-        conversation.add_message(rc.ROLE_USER, f"Initiatives Metrics:\n{initiatives_metrics}\n", is_sticky=True)
-        
-        partners_metrics = get_partner_metrics(final_message_to_AI)
-        conversation.add_message(rc.ROLE_USER, f"Partners Metrics:\n{partners_metrics}\n", is_sticky=True)
-        
-        actions_metrics = get_action_metrics(final_message_to_AI)
-        conversation.add_message(rc.ROLE_USER, f"Actions Metrics:\n{actions_metrics}\n", is_sticky=True)
-        
-        use_cases_metrics = get_use_case_metrics(final_message_to_AI)
-        conversation.add_message(rc.ROLE_USER, f"Use Cases Metrics:\n{use_cases_metrics}\n", is_sticky=True)
-        
-        # Call AI
-        printColor(f"🤖 Querying {ai_model_name}...", "cyan")
-        ai_response = ai_model.get_answer_from_messages(conversation.get_conversation_python_memory_payload())
+        metrics_error: str = ""
+        ai_response = ""
+        try:
+            sp_metrics = get_strategic_priorities_metrics(final_message_to_AI)
+            conversation.add_message(rc.ROLE_USER, f"Strategic Priorities Metrics:\n{sp_metrics}\n", is_sticky=True)
+            initiatives_metrics = get_initiatives_metrics(final_message_to_AI)
+            conversation.add_message(rc.ROLE_USER, f"Initiatives Metrics:\n{initiatives_metrics}\n", is_sticky=True)
+            partners_metrics = get_partner_metrics(final_message_to_AI)
+            conversation.add_message(rc.ROLE_USER, f"Partners Metrics:\n{partners_metrics}\n", is_sticky=True)
+            actions_metrics = get_action_metrics(final_message_to_AI)
+            conversation.add_message(rc.ROLE_USER, f"Actions Metrics:\n{actions_metrics}\n", is_sticky=True)
+            use_cases_metrics = get_use_case_metrics(final_message_to_AI)
+            conversation.add_message(rc.ROLE_USER, f"Use Cases Metrics:\n{use_cases_metrics}\n", is_sticky=True)
+        except ai_access.AIAnswerError as e:
+            metrics_error = str(e)
+            printColor(f"✗ ERROR: {metrics_error}", "red")
+
+        # Call AI (without all the metrics the assessment is not asked: the account goes to the errors file)
+        if not metrics_error:
+            printColor(f"🤖 Querying {ai_model_name}...", "cyan")
+            ai_response = ai_access.ask(ai_model, conversation)
         ai_response = fix_json_if_wrong(ai_response)
         
         # Validate AI response
@@ -963,7 +956,7 @@ for the_account_code, the_account in accounts_dict.items():
             estimated_total_tokens += ru.num_tokens_from_string(final_json, ai_model.get_model_name())
         else:
             # AI call failed
-            returned_message = str(ai_response)
+            returned_message = metrics_error or ai_response or ai_model.get_last_error_message() or "NO VALID ANSWER FROM AI"
             printColor(f"✗ ERROR: Invalid AI response for account:{the_account_name}", "red")
             printColor(f"  Message: {returned_message[:200]}...", "red")
             log_account_with_no_ai_answer(the_account_name, the_account_code, 
@@ -1005,9 +998,9 @@ for the_account_code, the_account in accounts_dict.items():
 
 printColor("\n🎉 That's All Folks", "pink")
 
-price_per_1000 = float(ai_model.get_price_x_1000_completion_tokens())
-total_usd: float = total_tokens / 1000 * price_per_1000
-estimated_grand_total_usd: float = estimated_total_tokens / 1000 * price_per_1000
+# every call of this run, metrics included: tokens reported by the provider, prices of the models files
+total_tokens = ai_access.session_tokens()
+total_usd: float = float(ai_access.session_cost())
 
 # Calculate averages and projections - using only AI-processed accounts for accurate averages
 avg_cost_per_ai_account:float = total_usd / ai_processed_accounts if ai_processed_accounts > 0 else 0

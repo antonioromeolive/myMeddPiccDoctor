@@ -2,14 +2,22 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Reset and Pull (get latest code from github)",
+            "label": "Build distribution (zip + install)",
+            "type": "process",
+            "command": "${workspaceFolder}/build/venv/Scripts/python.exe",
+            "linux": { "command": "${workspaceFolder}/build/venv/bin/python" },
+            "osx":   { "command": "${workspaceFolder}/build/venv/bin/python" },
+            "args": ["build_dist.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Reset and Pull (get latest code from github) - DELETES uncommitted work",
             "type": "shell",
             "command": "git fetch --all ; git reset --hard origin/main ; git clean -fd",
             "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
             "presentation": {
                 "echo": true,
                 "reveal": "always",

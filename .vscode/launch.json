@@ -13,20 +13,14 @@
             "type": "debugpy",
             "request": "launch",
             "program": "checkOpportunities.py",
-            "console": "externalTerminal",
-            "args": [
-                "-p", "config.properties"
-            ]
+            "console": "externalTerminal"
         },
         {
             "name": "ACCOUNT PLANS",
             "type": "debugpy",
             "request": "launch",
-            "program": "checkAccountPlans.py",
-            "console": "externalTerminal",
-            "args": [
-                "-p", "config.properties"
-            ]
+            "program": "checkAccountPlan.py",
+            "console": "externalTerminal"
         },        
         {
             "name": "TERMINAL  Python: Current File ",

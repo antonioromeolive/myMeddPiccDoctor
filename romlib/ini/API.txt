@@ -1,0 +1,50 @@
+# romlib.ini 1.0.0: its interface (written by test/test_romlib_api.py --write, never by hand)
+class Dialect()
+Dialect(comment_prefixes: tuple[str, ...], section_name: Callable[[str], str], key_name: Callable[[str], str], first_wins: bool, inline_comments: bool, continuation: bool) -> None
+class IniLines()
+IniLines(text: str, dialect: Dialect) -> None
+IniLines.add_section(self, section: str, first: bool = False) -> None
+IniLines.append_block(self, block: list[str]) -> None
+IniLines.comment_above(self, section: str, key: 'str | None', text: str) -> bool
+IniLines.get(self, section: str, key: str) -> 'str | None'
+IniLines.keys(self, section: str) -> list[str]
+IniLines.new_section(self, section: str, items: 'list[tuple[str, str]]') -> None
+IniLines.remove(self, section: str, key: str) -> bool
+IniLines.remove_section(self, section: str) -> bool
+IniLines.rename_section(self, section: str, new_name: str) -> bool
+IniLines.section_block(self, section: str) -> list[str]
+IniLines.sections(self) -> list[str]
+IniLines.set(self, section: str, key: str, value: str) -> None
+IniLines.snapshot(self) -> dict[str, dict[str, str]]
+IniLines.text(self) -> str
+MODELS: Dialect
+PROPERTIES: Dialect
+class RomProperties()
+RomProperties(property_file: str = '') -> None
+RomProperties.CURRENT_FORMAT = 1
+RomProperties.DEFAULT_FILE = ''
+RomProperties.FORMAT_LABEL = 'settings'
+RomProperties.copySection(self, source_section: str, target_section: str) -> None
+RomProperties.getFormat(self) -> int
+RomProperties.getProperty(self, section_name: str, property_name: str, property_default: str) -> str
+RomProperties.getPropertyBool(self, section_name: str, property_name: str, property_default: bool = False) -> bool
+RomProperties.getPropertyFilename(self) -> str
+RomProperties.getPropertyFullPath(self) -> str
+RomProperties.getPropertyInt(self, section_name: str, property_name: str, property_default: int = 0) -> int
+RomProperties.getPropertyStringOrNone(self, section_name: str, property_name: str, property_default: str = '') -> str
+RomProperties.getSection(self, section_name: str) -> dict[str, str]
+RomProperties.getSections(self) -> list[str]
+RomProperties.has_property(self, section_name: str, property_name: str) -> bool
+RomProperties.reload(self) -> None
+RomProperties.removeProperty(self, section_name: str, property_name: str) -> None
+RomProperties.removeSection(self, section_name: str) -> None
+RomProperties.save(self) -> None
+RomProperties.setFormat(self, file_format: int) -> None
+RomProperties.setProperty(self, section_name: str, property_name: str, property_value: str) -> None
+RomProperties.setPropertyBool(self, section_name: str, property_name: str, property_value: bool) -> None
+RomProperties.setPropertyFloat(self, section_name: str, property_name: str, property_value: float) -> None
+RomProperties.setPropertyInt(self, section_name: str, property_name: str, property_value: int) -> None
+RomProperties.writePropertyFile(self) -> None
+read_file(path: str, dialect: Dialect) -> IniLines
+update_file(path: str, dialect: Dialect, change: Callable[[IniLines], NoneType]) -> IniLines
+write_file(path: str, lines: IniLines) -> None

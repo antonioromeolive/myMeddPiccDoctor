@@ -1,20 +1,21 @@
 # ---------------------------------------------------------------------------
 # Configuration file TEMPLATE for MeddPiccChecker
-# Copy this file to "config.properties" and edit the values below.
-# config.properties is gitignored — your local settings will not be committed.
+# The first start copies it to config.properties of the home folder
+# (~/.MeddPiccChecker): edit that copy, never this file.
+# Folders and files are absolute, or relative to the home folder.
 # ---------------------------------------------------------------------------
 
 [opportunities]
 # Directory containing the source opportunity Excel files
-OPPORTUNITIES_SOURCE_DIR = DATA/sources.meddpicc
+OPPORTUNITIES_SOURCE_DIR = sources/opportunities
 # Directory where opportunity reports are generated
-OPPORTUNITIES_REPORT_DIR = DATA/reports.meddpicc
+OPPORTUNITIES_REPORT_DIR = reports/opportunities
 # Main Salesforce opportunity export file
-OPPORTUNITIES_EXCEL_FILE = dummy_opportunity_load.xlsx
+OPPORTUNITIES_EXCEL_FILE = TEST_OPPORTUNITIES.xlsx
 # Close Plan Events export file
-OPPORTUNITIES_CLOSE_PLANS = dummy_close_plan_events.xlsx
+OPPORTUNITIES_CLOSE_PLANS = TEST_CLOSE_PLANS.xlsx
 # Opportunity-to-Account mapping export file
-SOURCE_OPPORTUNITY_ACCOUNTS = dummy_opp_to_account_mapping.xlsx
+SOURCE_OPPORTUNITY_ACCOUNTS = TEST_OPP_TO_ACCOUNT_MAPPING.xlsx
 # Output CSV with parsed opportunity list
 PARSED_OPPORTUNITY_CSV_DUMP = OpportunityParsedList.csv
 # Output CSV with metrics appended
@@ -22,12 +23,17 @@ LISTWITHMETRICFILENAME = OpportunityListWithMetrics.csv
 # Output CSV for opportunities with AI processing errors
 OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
 
-# AI model used for the main opportunity assessment (the large Q&A call).
-# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
-USE_AI_MAIN_VERSION = AIModelAzure54
-# AI model used for the individual MEDDPICC metric rating functions.
-# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
-USE_AI_METRIC_VERSION = AIModelAzure4o
+# AI model of the main assessment (the large Q&A call): a provider and a section
+# of its file models/<provider>.models.ini in the home folder, where the model
+# must have "enabled = true". Reasoning effort: none, low, medium, high, xhigh,
+# max (the ones the model accepts).
+AI_MAIN_PROVIDER = azure
+AI_MAIN_MODEL = gpt-6.2-sol
+AI_MAIN_REASONING = high
+# AI model of the individual Yes/No metric questions.
+AI_METRIC_PROVIDER = azure
+AI_METRIC_MODEL = gpt-6-luna
+AI_METRIC_REASONING = low
 
 # --- Processing filters (optional) ----------------------------------------
 # Restrict which opportunities are processed. Each filter is a comma-separated
@@ -43,35 +49,39 @@ OPPORTUNITY_FILTER =
 
 [accountplan]
 # Directory containing the source account plan Excel files
-ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans
+ACCOUNT_PLAN_SOURCE_DIR = sources/accountplans
 # Directory where account plan reports are generated
-ACCOUNT_PLAN_REPORT_DIR = DATA/reports.accountplans
+ACCOUNT_PLAN_REPORT_DIR = reports/accountplans
 # Strategic Priorities export file
-SOURCE_STRATEGIC_PRIORITIES = dummy_strategic_priorities.xlsx
+SOURCE_STRATEGIC_PRIORITIES = TEST_STRATEGIC_PRIORITIES.xlsx
 # Relationship Map export file
-SOURCE_RELATIONSHIP_MAP = dummy_relationship_map.xlsx
+SOURCE_RELATIONSHIP_MAP = TEST_RELATIONSHIP_MAPS.xlsx
 # Actions export file
-SOURCE_ACTIONS = dummy_actions.xlsx
+SOURCE_ACTIONS = TEST_ACTIONS.xlsx
 # Initiatives export file
-SOURCE_INITIATIVES = dummy_initiatives.xlsx
+SOURCE_INITIATIVES = TEST_INITIATIVES.xlsx
 # Partners export file
-SOURCE_PARTNERS = dummy_partners.xlsx
+SOURCE_PARTNERS = TEST_PARTNERS.xlsx
 # Output CSV with parsed account list
-PARSED_ACCOUNT_CSV_DUMP = AccountList.csv
+PARSED_ACCOUNT_CSV_DUMP = AccountPlanParsedList.csv
 # Output CSV with metrics appended
-ACCOUNTLISTWITHMETRICFILENAME = AccountListWithMetrics.csv
+ACCOUNTLISTWITHMETRICFILENAME = AccountPlanListWithMetrics.csv
 # Output CSV for accounts with AI processing errors
-ACCOUNT_WITHAIERRORS_FILEPATH = AccountWithAIERRORS.csv
+ACCOUNT_WITHAIERRORS_FILEPATH = AccountPlanWithAIERRORS.csv
 
-# AI model used for the main account plan assessment (the large Q&A call).
-# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
-USE_AI_MAIN_VERSION = AIModelAzure4o
-# AI model used for the individual metric rating functions.
-# Possible values: AIModelAzure4o, AIModelAzure5, AIModelAzure51, AIModelAzure52, AIModelAzure54
-USE_AI_METRIC_VERSION = AIModelAzure4o
+# AI model of the main assessment (the large Q&A call): a provider and a section
+# of its file models/<provider>.models.ini in the home folder, where the model
+# must have "enabled = true". Reasoning effort: none, low, medium, high, xhigh,
+# max (the ones the model accepts).
+AI_MAIN_PROVIDER = azure
+AI_MAIN_MODEL = gpt-6.2-sol
+AI_MAIN_REASONING = high
+# AI model of the individual Yes/No metric questions.
+AI_METRIC_PROVIDER = azure
+AI_METRIC_MODEL = gpt-6-luna
+AI_METRIC_REASONING = low
 # Use Cases export file
-SOURCE_USE_CASES = dummy_use_cases.xlsx
-# Output CSV with parsed account list
+SOURCE_USE_CASES = TEST_USE_CASES.xlsx
 
 [thresholds]
 # Score color thresholds (percentage). >= HIGH → green, >= MID → orange, below → red
@@ -80,9 +90,9 @@ SCORE_THRESHOLD_MID = 40
 
 [branding]
 # Primary logo file (displayed in PDF reports)
-LOGO1 = DATA/dummy_logo1.jpg
+LOGO1 = elecar_logo.png
 # Secondary logo file (displayed in PDF reports)
-LOGO2 = DATA/dummy_logo2.png
+LOGO2 = elecar_presales_logo.png
 
 [header_mapping]
 # Remap Excel column headers to the names expected by the code.

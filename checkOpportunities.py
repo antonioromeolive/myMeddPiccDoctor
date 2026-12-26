@@ -22,17 +22,14 @@ from pathlib import Path
 
 import csv
 import json
+import app_home
+app_home.start()      # before rom_const, which reads the settings of the home folder when imported
+import ai_access
 import rom_const as rc
 import rom_util as ru
 from decimal import Decimal, InvalidOperation
 from rom_printing_utils import printColor, printPropertyValue, debugLog, printColorSameLine
-from AIConversation import AIConversation
-from AIModelAzure5 import AIModelAzure5
-from AIModelAzure51 import AIModelAzure51
-from AIModelAzure52 import AIModelAzure52
-from AIModelAzure54 import AIModelAzure54
-from AIModelAzure55 import AIModelAzure55
-from AIModelAzure4o import AIModelAzure4o
+from romlib.aiconversation import AIConversation
 
 from json_utils import fix_json_if_wrong, clean_json_from_fences, is_valid_json, add_field, clean_reportlab_text
 from json_opportunity_utils import add_original_opportunity_data, update_meddpicc_with_qa, embed_original_text_in_sections, recompute_overall_score
@@ -62,8 +59,6 @@ from rom_timer import start_timer, stop_timer, print_summary_timer
 
 SOURCE_DIR:str    = rc.OPPORTUNITIES_SOURCE_DIR
 REPORT_DIR:str    = rc.OPPORTUNITIES_REPORT_DIR
-USE_AI_MAIN_VERSION:str   = rc.USE_AI_MAIN_VERSION
-USE_AI_METRIC_VERSION:str = rc.USE_AI_METRIC_VERSION
 
 os.makedirs(REPORT_DIR, exist_ok=True)
 
@@ -408,6 +403,21 @@ def parse_opportunity_to_account() -> None:
     return
 
 
+def get_cached_metric(metric_name: str, ask_function, the_opportunity_text: str, the_opp_name: str, the_opp_code: str) -> str:
+    """ the answer of a metric function: the one saved in the reports folder by an earlier run, else asked now and
+    saved. Without an answer ask_function raises ai_access.AIAnswerError and nothing is saved """
+    cache_file: str = get_qualified_filename(the_opp_name, the_opp_code, f"ManualMetric-{metric_name}", "txt", REPORT_DIR)
+    if Path(cache_file).exists():
+        with open(cache_file, "r", encoding="utf-8") as f:
+            result: str = f.read()
+        printColor(f"✓ Loaded cached ManualMetric-{metric_name}: {Path(cache_file).name}", "gray")
+    else:
+        result = ask_function(the_opportunity_text)
+        with open(cache_file, "w", encoding="utf-8") as f:
+            f.write(result)
+    return result
+
+
 def showHelp() -> None:
     print("""
     Usage: python checkOpportunities.py [OPTIONS]
@@ -415,7 +425,9 @@ def showHelp() -> None:
     Options:
     -h, --help                      Show this help message and exit.
     -p, --properties <file>         Use an alternative properties file
-                                    (default: config.properties).
+                                    (default: config.properties of the home folder).
+        --home <folder>             The home folder: settings, models, sources, reports, logs
+                                    (default: MEDDPICCCHECKER_HOME, else ~/.MeddPiccChecker).
 
     """)
     return
@@ -430,7 +442,7 @@ argumentList: list[str] = sys.argv[1:]
 # Options
 options = "hp:"
 # Long options
-long_options: list[str] = ["help", "properties="]
+long_options: list[str] = ["help", "properties=", "home="]
 
 
 try:
@@ -443,7 +455,11 @@ try:
         if currentArgument in ("-h", "--help"):
             showHelp()
             os._exit(0)
+        elif currentArgument == "--home":
+            pass        # already used by app_home.start()
         elif currentArgument in ("-p", "--properties"):
+            if not os.path.isfile(currentValue):
+                currentValue = app_home.resolve_home_path(currentValue)     # not in the current folder: in the home
             if os.path.isfile(currentValue):
                 printColor("Using properties file: " + currentValue, "green")
                 rc.reload_config(currentValue)
@@ -453,8 +469,6 @@ try:
                 SOURCE_OPPORTUNITIES = rc.OPPORTUNITIES_EXCEL_FILE
                 SOURCE_CLOSE_PLAN = rc.OPPORTUNITIES_CLOSE_PLANS
                 SOURCE_OPPORTUNITY_ACCOUNTS = rc.SOURCE_OPPORTUNITY_ACCOUNTS
-                USE_AI_MAIN_VERSION = rc.USE_AI_MAIN_VERSION
-                USE_AI_METRIC_VERSION = rc.USE_AI_METRIC_VERSION
                 os.makedirs(REPORT_DIR, exist_ok=True)
             else:
                 printColor("Properties file not found: " + currentValue, "red")
@@ -513,24 +527,12 @@ stop_timer("1.4 Dump Opportunities")
 
 print("\n ")
 
-ai_model = None
-if USE_AI_MAIN_VERSION == "AIModelAzure51":
-    ai_model = AIModelAzure51()
-elif USE_AI_MAIN_VERSION == "AIModelAzure5":
-    ai_model = AIModelAzure5()
-elif USE_AI_MAIN_VERSION == "AIModelAzure52":
-    ai_model = AIModelAzure52()
-elif USE_AI_MAIN_VERSION == "AIModelAzure54":
-    ai_model = AIModelAzure54()
-elif USE_AI_MAIN_VERSION == "AIModelAzure55":
-    ai_model = AIModelAzure55()    
-elif USE_AI_MAIN_VERSION == "AIModelAzure4o":
-    ai_model = AIModelAzure4o()
-    
-#ai_model = AIModelAzure51()
-#ai_model = AIModelAzure5()
-#ai_model = AIModelAzure4o()
-ai_model.set_user_defined_response_tokens(32000)
+try:
+    ai_model = ai_access.create_model("opportunities", ai_access.MAIN, 32000)
+    ai_access.create_model("opportunities", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
+except ai_access.AIConfigurationError as e:
+    printColor(f"✗ ERROR: {e}", "red")
+    sys.exit(1)
 ai_model_name:str = ai_model.get_model_name()
 total_accounts = len(opportunity_dict)
 
@@ -708,7 +710,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 msg = json.loads(line.strip())
                 if msg["role"] == rc.ROLE_ASSISTANT and msg["msg_type"] == rc.AIC_TYPE_TEXT and est_completion == 0:
                     est_completion = ru.num_tokens_from_string(msg["content_text"], ai_model_name)
-                elif msg["role"] == rc.ROLE_INTERNAL and msg["msg_type"] == rc.AIC_TYPE_REASONING and est_reasoning == 0:
+                elif msg["msg_type"] == rc.AIC_TYPE_REASONING and est_reasoning == 0:   # role: assistant, internal in the files written before romlib
                     est_reasoning = ru.num_tokens_from_string(msg["content_text"], ai_model_name)
                 if est_completion > 0 and est_reasoning > 0:
                     break
@@ -770,116 +772,32 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         # Collect all MEDDPICC metrics
         start_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
 
-        cache_recap: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-recap", "txt", REPORT_DIR)
-        if Path(cache_recap).exists():
-            with open(cache_recap, "r", encoding="utf-8") as f:
-                the_meddpicc_recap = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-recap: {Path(cache_recap).name}", "gray")
-        else:
-            the_meddpicc_recap = get_opportunity_recap(final_message_to_AI)
-            with open(cache_recap, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_recap)
-        #since the recap will not be used by AI anymore add to the conversation as "INTERNAL" message, to keep it separated from the USER messages containing the actual opportunity data and metrics that AI will use to generate the final JSON. also set it as sticky so that it is always visible at the top of the conversation
-        conversation.add_message(rc.ROLE_INTERNAL, f"MEDDPICC Recap:\n{the_meddpicc_recap}\n", is_sticky=True)
-
-        cache_metrics: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-metrics", "txt", REPORT_DIR)
-        if Path(cache_metrics).exists():
-            with open(cache_metrics, "r", encoding="utf-8") as f:
-                the_meddpicc_metrics = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-metrics: {Path(cache_metrics).name}", "gray")
-        else:
-            the_meddpicc_metrics = get_opportunity_metrics_rating(final_message_to_AI)
-            with open(cache_metrics, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_metrics)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC Metrics:\n{the_meddpicc_metrics}\n", is_sticky=True)
-
-        cache_economic_buyer: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-economic_buyer", "txt", REPORT_DIR)
-        if Path(cache_economic_buyer).exists():
-            with open(cache_economic_buyer, "r", encoding="utf-8") as f:
-                the_meddpicc_economic_buyer = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-economic_buyer: {Path(cache_economic_buyer).name}", "gray")
-        else:
-            the_meddpicc_economic_buyer = get_opportunity_economic_buyer_rating(final_message_to_AI)
-            with open(cache_economic_buyer, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_economic_buyer)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC ECONOMIC BUYER:\n{the_meddpicc_economic_buyer}\n", is_sticky=True)
-
-        cache_decision_criteria = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_criteria", "txt", REPORT_DIR)
-        if Path(cache_decision_criteria).exists():
-            with open(cache_decision_criteria, "r", encoding="utf-8") as f:
-                the_meddpicc_decision_criteria = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-decision_criteria: {Path(cache_decision_criteria).name}", "gray")
-        else:
-            the_meddpicc_decision_criteria = get_opportunity_decision_criteria_rating(final_message_to_AI)
-            with open(cache_decision_criteria, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_decision_criteria)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION CRITERIA:\n{the_meddpicc_decision_criteria}\n", is_sticky=True)
-
-        cache_decision_process: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-decision_process", "txt", REPORT_DIR)
-        if Path(cache_decision_process).exists():
-            with open(cache_decision_process, "r", encoding="utf-8") as f:
-                the_meddpicc_decision_process = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-decision_process: {Path(cache_decision_process).name}", "gray")
-        else:
-            the_meddpicc_decision_process = get_opportunity_decision_process_rating(final_message_to_AI)
-            with open(cache_decision_process, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_decision_process)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION PROCESS:\n{the_meddpicc_decision_process}\n", is_sticky=True)
-
-        cache_procurement_process: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-procurement_process", "txt", REPORT_DIR)
-        if Path(cache_procurement_process).exists():
-            with open(cache_procurement_process, "r", encoding="utf-8") as f:
-                the_meddpicc_procurement_process = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-procurement_process: {Path(cache_procurement_process).name}", "gray")
-        else:
-            the_meddpicc_procurement_process = get_opportunity_procurement_process_rating(final_message_to_AI)
-            with open(cache_procurement_process, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_procurement_process)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC PROCUREMENT PROCESS:\n{the_meddpicc_procurement_process}\n", is_sticky=True)
-
-        cache_identify_pain: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-identify_pain", "txt", REPORT_DIR)
-        if Path(cache_identify_pain).exists():
-            with open(cache_identify_pain, "r", encoding="utf-8") as f:
-                the_meddpicc_identify_pain = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-identify_pain: {Path(cache_identify_pain).name}", "gray")
-        else:
-            the_meddpicc_identify_pain = get_opportunity_identify_pain_rating(final_message_to_AI)
-            with open(cache_identify_pain, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_identify_pain)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC IDENTIFY PAIN:\n{the_meddpicc_identify_pain}\n", is_sticky=True)
-
-        cache_compelling_event: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-compelling_event", "txt", REPORT_DIR)
-        if Path(cache_compelling_event).exists():
-            with open(cache_compelling_event, "r", encoding="utf-8") as f:
-                the_meddpicc_compelling_event = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-compelling_event: {Path(cache_compelling_event).name}", "gray")
-        else:
-            the_meddpicc_compelling_event = get_opportunity_compelling_event_rating(final_message_to_AI)
-            with open(cache_compelling_event, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_compelling_event)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC COMPELLING EVENT:\n{the_meddpicc_compelling_event}\n", is_sticky=True)
-
-        cache_champion: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-champion", "txt", REPORT_DIR)
-        if Path(cache_champion).exists():
-            with open(cache_champion, "r", encoding="utf-8") as f:
-                the_meddpicc_champion = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-champion: {Path(cache_champion).name}", "gray")
-        else:
-            the_meddpicc_champion = get_opportunity_champion_rating(final_message_to_AI)
-            with open(cache_champion, "w", encoding="utf-8") as f:
-                f.write(the_meddpicc_champion)
-        conversation.add_message(rc.ROLE_USER, f"MEDDPICC CHAMPION:\n{the_meddpicc_champion}\n", is_sticky=True)
-
-        cache_3whys: str = get_qualified_filename(the_opp_name, the_opp_code, "ManualMetric-3whys", "txt", REPORT_DIR)
-        if Path(cache_3whys).exists():
-            with open(cache_3whys, "r", encoding="utf-8") as f:
-                the_3_whys = f.read()
-            printColor(f"✓ Loaded cached ManualMetric-3whys: {Path(cache_3whys).name}", "gray")
-        else:
-            the_3_whys = get_opportunity_3why_rating(final_message_to_AI)
-            with open(cache_3whys, "w", encoding="utf-8") as f:
-                f.write(the_3_whys)
-        conversation.add_message(rc.ROLE_USER, f"3WHYS:\n{the_3_whys}\n", is_sticky=True)
+        metrics_error: str = ""
+        try:
+            the_meddpicc_recap = get_cached_metric("recap", get_opportunity_recap, final_message_to_AI, the_opp_name, the_opp_code)
+            #since the recap will not be used by AI anymore add to the conversation as "INTERNAL" message, to keep it separated from the USER messages containing the actual opportunity data and metrics that AI will use to generate the final JSON. also set it as sticky so that it is always visible at the top of the conversation
+            conversation.add_message(rc.ROLE_INTERNAL, f"MEDDPICC Recap:\n{the_meddpicc_recap}\n", msg_type=rc.AIC_TYPE_INTERNAL, is_sticky=True)
+            the_meddpicc_metrics = get_cached_metric("metrics", get_opportunity_metrics_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC Metrics:\n{the_meddpicc_metrics}\n", is_sticky=True)
+            the_meddpicc_economic_buyer = get_cached_metric("economic_buyer", get_opportunity_economic_buyer_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC ECONOMIC BUYER:\n{the_meddpicc_economic_buyer}\n", is_sticky=True)
+            the_meddpicc_decision_criteria = get_cached_metric("decision_criteria", get_opportunity_decision_criteria_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION CRITERIA:\n{the_meddpicc_decision_criteria}\n", is_sticky=True)
+            the_meddpicc_decision_process = get_cached_metric("decision_process", get_opportunity_decision_process_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC DECISION PROCESS:\n{the_meddpicc_decision_process}\n", is_sticky=True)
+            the_meddpicc_procurement_process = get_cached_metric("procurement_process", get_opportunity_procurement_process_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC PROCUREMENT PROCESS:\n{the_meddpicc_procurement_process}\n", is_sticky=True)
+            the_meddpicc_identify_pain = get_cached_metric("identify_pain", get_opportunity_identify_pain_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC IDENTIFY PAIN:\n{the_meddpicc_identify_pain}\n", is_sticky=True)
+            the_meddpicc_compelling_event = get_cached_metric("compelling_event", get_opportunity_compelling_event_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC COMPELLING EVENT:\n{the_meddpicc_compelling_event}\n", is_sticky=True)
+            the_meddpicc_champion = get_cached_metric("champion", get_opportunity_champion_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"MEDDPICC CHAMPION:\n{the_meddpicc_champion}\n", is_sticky=True)
+            the_3_whys = get_cached_metric("3whys", get_opportunity_3why_rating, final_message_to_AI, the_opp_name, the_opp_code)
+            conversation.add_message(rc.ROLE_USER, f"3WHYS:\n{the_3_whys}\n", is_sticky=True)
+        except ai_access.AIAnswerError as e:
+            metrics_error = str(e)
+            printColor(f"✗ ERROR: {metrics_error}", "red")
 
         stop_timer("1.6.1 AI Collect MEDDPICC Metrics from manual input")
         # Add the main opportunity data
@@ -894,18 +812,19 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         # exact MEDDPICC scorecard shape on the Responses API. Conversation already carries
         # system_prompt_v4_schema (current_system_prompt above). To revert to legacy prose,
         # remove output_format here and set current_system_prompt = system_prompt_v4.
-        ai_response: str = ai_model.get_answer_from_messages(
-            conversation.get_conversation_python_memory_payload(),
-            output_format={
+        # Without all the metrics the assessment is not asked: the opportunity goes to the errors file.
+        ai_response: str = ""
+        ai_reasoning: str = ""
+        if not metrics_error:
+            ai_response = ai_access.ask(ai_model, conversation, {
                 "type": "json_schema",
                 "json_schema": {
                     "name": "meddpicc_scorecard",
                     "strict": True,
                     "schema": MEDDPICC_SCORECARD_SCHEMA,
                 },
-            },
-        )
-        ai_reasoning: str = ai_model.get_last_reasoning_summary()
+            })
+            ai_reasoning = ai_model.get_last_reasoning_summary()
 
         ai_response = fix_json_if_wrong(ai_response)
         ai_elapsed = stop_timer(f"1.6.1.2 AI Call to {ai_model_name}")
@@ -915,14 +834,15 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         last_call_total_tokens = ai_model.get_last_call_total_tokens()
 
         # Log token usage and timing for this AI call
-        printColor(
-            f"   Tokens → prompt: {last_call_prompt_tokens}, "
-            f"completion: {last_call_response_tokens}, "
-            f"reasoning: {last_call_reasoning_tokens}, "
-            f"total: {last_call_total_tokens} | "
-            f"Elapsed: {ai_elapsed:.1f}s",
-            "yellow"
-        )
+        if not metrics_error:
+            printColor(
+                f"   Tokens → prompt: {last_call_prompt_tokens}, "
+                f"completion: {last_call_response_tokens}, "
+                f"reasoning: {last_call_reasoning_tokens}, "
+                f"total: {last_call_total_tokens} | "
+                f"Elapsed: {ai_elapsed:.1f}s",
+                "yellow"
+            )
 
         # #####################################################################
         # ##  JSON-FORMAT COMPARISON EXPERIMENT  -  TEMPORARY                ###
@@ -975,13 +895,13 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             # Clone the exact same payload, then swap the system prompt (index 0)
             # for the JSON variant. Copy the dicts so the original conversation
             # payload is left untouched.
-            json_payload = [dict(m) for m in conversation.get_conversation_python_memory_payload()]
+            json_payload = [dict(m) for m in ai_model.get_messages_for_ai(conversation)]
             if json_payload:
                 json_payload[0]["content"] = system_prompt_v4_json
 
             start_timer(f"1.6.1.2-JSONMODE AI Call to {ai_model_name}")
-            json_ai_response: str = ai_model.get_answer_from_messages(
-                json_payload, output_format={"type": "json_object"}
+            json_ai_response: str = ai_model.get_structured_answer_from_messages(
+                json_payload, {"type": "json_object"}, print_output=False
             )
             json_mode_elapsed = stop_timer(f"1.6.1.2-JSONMODE AI Call to {ai_model_name}")
             printColor(
@@ -1024,12 +944,12 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
         try:
             printColor(f"🤖 Querying SCHEMA MODE {ai_model_name} with {conversation.get_total_tokens()} tokens...", "cyan")
             # Same payload, swap in the lean schema-oriented prompt.
-            schema_payload = [dict(m) for m in conversation.get_conversation_python_memory_payload()]
+            schema_payload = [dict(m) for m in ai_model.get_messages_for_ai(conversation)]
             if schema_payload:
                 schema_payload[0]["content"] = system_prompt_v4_schema
 
             start_timer(f"1.6.1.2-SCHEMA AI Call to {ai_model_name}")
-            schema_ai_response: str = ai_model.get_answer_from_messages(
+            schema_ai_response: str = ai_model.get_structured_answer_from_messages(
                 schema_payload,
                 output_format={
                     "type": "json_schema",
@@ -1150,9 +1070,9 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
                 current_json = embed_original_text_in_sections(current_json, original_texts)
 
                 if ai_reasoning and ai_reasoning.strip():
-                    conversation.add_message(rc.ROLE_INTERNAL, ai_reasoning.strip(), msg_type=rc.AIC_TYPE_REASONING, is_sticky=False)
+                    conversation.add_message(rc.ROLE_ASSISTANT, ai_reasoning.strip(), msg_type=rc.AIC_TYPE_REASONING, is_sticky=False, model=ai_model_name)
                 
-                conversation.add_message(rc.ROLE_ASSISTANT, ai_response.strip(), msg_type=rc.AIC_TYPE_TEXT, is_sticky=True)
+                conversation.add_message(rc.ROLE_ASSISTANT, ai_response.strip(), msg_type=rc.AIC_TYPE_TEXT, is_sticky=True, model=ai_model_name)
 
                 conversation.save_conversation(fully_qualified_conversation_filename)
                 total_tokens += conversation.get_total_tokens()
@@ -1208,7 +1128,7 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
             printColor(f"✓ Written CONVERSATION file (with failure marker): {fully_qualified_conversation_filename}", "pink")
             log_opportunities_with_no_ai_answer(the_opp_name, the_opp_code,
                                                f"{returned_message} | NO PDF GENERATED", OPPORTUNITIES_WITHAIERRORS_FILEPATH,
-                                               detailed_reason=ai_model.get_last_error_message() or "")
+                                               detailed_reason=metrics_error or ai_model.get_last_error_message() or "")
             final_json = None
         ai_opp_elapsed = stop_timer("1.6.1 AI - Calling AI for Non-Empty Opportunity")
         ai_processing_total_time += ai_opp_elapsed
@@ -1262,9 +1182,9 @@ for the_opp_code, the_opportunity in opportunity_dict.items():
 
 stop_timer("1.6 Processing Opportunities LOOP")
 # ========== END OF OPPORTUNITY LOOP ==========
-price_per_1000 = float(ai_model.get_price_x_1000_completion_tokens())
-total_usd: float = total_tokens / 1000 * price_per_1000
-estimated_grand_total_usd: float = estimated_total_tokens / 1000 * price_per_1000
+# every call of this run, metrics included: tokens reported by the provider, prices of the models files
+total_tokens = ai_access.session_tokens()
+total_usd: float = float(ai_access.session_cost())
 
 # Calculate averages and projections - using only AI-processed opportunities for accurate averages
 avg_cost_per_ai_opportunity:float = total_usd / ai_processed_opportunities if ai_processed_opportunities > 0 else 0
@@ -1274,7 +1194,6 @@ stop_timer("1. Total Processing")
 print_summary_timer()
 printColor("===========================================================================", "yellow")
 printColor(f"\n🎉 That's all folks! This run exchanged {total_tokens:,} tokens in total. About USD {total_usd:,.2f}", "green")
-#printColor(f"🎉                   All runs exchanged {estimated_total_tokens:,} tokens in total. About USD {estimated_grand_total_usd:,.2f}", "green")
 printColor(f"💰 Average cost per AI-processed opportunity: USD {avg_cost_per_ai_opportunity:,.2f} (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
 printColor(f"⏱️  Average AI processing time per opportunity: {avg_ai_time_per_opportunity:,.1f}s (based on {ai_processed_opportunities:,} AI-processed opportunities)", "green")
 printColor(f"💸 Expected total cost for all {total_opportunities - no_data_opportunities:,} non-empty opportunities: USD {expected_total_cost:,.2f}", "green")

@@ -1,0 +1,280 @@
+# romlib.aimodel 1.1.0: its interface (written by test/test_romlib_api.py --write, never by hand)
+class AIModel(ABC)
+AIModel()
+AIModel.bind_to_conversation(self, section: str, properties) -> None
+AIModel.call_cost(self, prompt_tokens: int, response_tokens: int, reasoning_tokens: int = 0, cached_tokens: int = 0) -> decimal.Decimal
+AIModel.estimate_prompt_cost_by_tokens(self, the_prompt_tokens: int) -> decimal.Decimal
+AIModel.estimate_reasoning_cost_by_tokens(self, the_reasoning_tokens: int) -> decimal.Decimal
+AIModel.estimate_response_cost_by_tokens(self, the_response_tokens: int) -> decimal.Decimal
+AIModel.get_answer_from_messages(self, l_chat_memory: list[dict[str, str]], oai_streaming_mode: bool = False, print_output: bool = True) -> str
+AIModel.get_api_model_id() -> str (classmethod)
+AIModel.get_api_params(self) -> dict[str, typing.Any]
+AIModel.get_azure_api_version(self) -> str
+AIModel.get_azure_endpoint(self) -> str
+AIModel.get_azure_key(self) -> str
+AIModel.get_azure_url(self) -> str
+AIModel.get_azureclient(self) -> Any
+AIModel.get_connection_rows() -> list[tuple[str, str, str]] (classmethod)
+AIModel.get_cumulative_cached_tokens(self) -> int
+AIModel.get_cumulative_completion_tokens(self) -> int
+AIModel.get_cumulative_prompt_tokens(self) -> int
+AIModel.get_cumulative_reasoning_tokens(self) -> int
+AIModel.get_cumulative_total_tokens(self) -> int
+AIModel.get_custom_api_params(self) -> dict[str, str]
+AIModel.get_default_parameter_list(self) -> list[dict]
+AIModel.get_default_response_tokens() -> int (classmethod)
+AIModel.get_file_tokens_rule() -> str (classmethod)
+AIModel.get_image_tokens_rule() -> str (classmethod)
+AIModel.get_is_dynamic() -> bool (classmethod)
+AIModel.get_last_call_cached_tokens(self) -> int
+AIModel.get_last_call_prompt_tokens(self) -> int
+AIModel.get_last_call_reasoning_tokens(self) -> int
+AIModel.get_last_call_response_tokens(self) -> int
+AIModel.get_last_call_total_tokens(self) -> int
+AIModel.get_last_error_message(self) -> str
+AIModel.get_last_reasoning_summary(self) -> str
+AIModel.get_last_tool_calls(self) -> list[dict[str, str]]
+AIModel.get_last_tool_messages(self) -> list[dict[str, str]]
+AIModel.get_long_context_price_x_1000_prompt_tokens() -> decimal.Decimal (classmethod)
+AIModel.get_max_reasoning_effort() -> str (classmethod)
+AIModel.get_max_response_tokens() -> int (classmethod)
+AIModel.get_max_total_tokens() -> int (classmethod)
+AIModel.get_maxtokens_parameter_name() -> str (classmethod)
+AIModel.get_messages_for_ai(self, conversation: AIConversation, add_sticky: bool = True, add_reasoning: bool = False) -> list[dict[str, typing.Any]]
+AIModel.get_min_reasoning_effort() -> str (classmethod)
+AIModel.get_model_deployment_name(self) -> str
+AIModel.get_model_name(self) -> str
+AIModel.get_model_registry_name(self) -> str
+AIModel.get_no_tools_reason(self) -> str
+AIModel.get_offered_tools(self) -> list[dict[str, typing.Any]]
+AIModel.get_parameter_list(self) -> list[dict]
+AIModel.get_price_x_1000_cached_prompt_tokens() -> decimal.Decimal (classmethod)
+AIModel.get_price_x_1000_completion_tokens() -> decimal.Decimal (classmethod)
+AIModel.get_price_x_1000_prompt_tokens() -> decimal.Decimal (classmethod)
+AIModel.get_price_x_1000_reasoning_tokens() -> decimal.Decimal (classmethod)
+AIModel.get_provider(self) -> str
+AIModel.get_reasoning_effort(self) -> str
+AIModel.get_reasoning_efforts() -> list[str] (classmethod)
+AIModel.get_required_variables() -> list[str] (classmethod)
+AIModel.get_required_variables_as_string() -> str (classmethod)
+AIModel.get_same_model_id() -> str (classmethod)
+AIModel.get_short_context_limit() -> int (classmethod)
+AIModel.get_stop(self) -> 'str | None'
+AIModel.get_strip_types(self) -> set[str]
+AIModel.get_structured_answer_from_messages(self, l_chat_memory: list[dict[str, str]], output_format: dict, oai_streaming_mode: bool = False, print_output: bool = True, fallback_to_prompt: bool = True) -> str
+AIModel.get_system_role() -> str (classmethod)
+AIModel.get_temperature(self) -> float
+AIModel.get_token_count(self, the_string: str) -> int
+AIModel.get_tools(self) -> list[dict[str, str]] | None
+AIModel.get_top_p(self) -> float
+AIModel.get_user_defined_response_tokens(self) -> int
+AIModel.has_models_file() -> bool (classmethod)
+AIModel.has_reasoning_summary() -> bool (classmethod)
+AIModel.is_chat_supported() -> bool (classmethod)
+AIModel.is_completion_supported() -> bool (classmethod)
+AIModel.is_configured() -> bool (classmethod)
+AIModel.is_enabled() -> bool (classmethod)
+AIModel.is_file_supported() -> bool (classmethod)
+AIModel.is_local() -> bool (classmethod)
+AIModel.is_off_peak() -> bool (classmethod)
+AIModel.is_provider_enabled() -> bool (classmethod)
+AIModel.is_reasoning_supported() -> bool (classmethod)
+AIModel.is_response_supported() -> bool (classmethod)
+AIModel.is_stop_supported() -> bool (classmethod)
+AIModel.is_structured_output_supported() -> bool (classmethod)
+AIModel.is_temperature_supported() -> bool (classmethod)
+AIModel.is_tool_use_supported(self) -> bool
+AIModel.is_top_p_supported() -> bool (classmethod)
+AIModel.is_vision_supported() -> bool (classmethod)
+AIModel.messages_to_prompt(self, messages: list[dict]) -> str
+AIModel.messages_to_responses_input(self, messages: list[dict]) -> list[dict]
+AIModel.normalize_output_format(output_format: dict) -> dict (staticmethod)
+AIModel.output_format_to_claude_format(output_format: dict) -> dict (staticmethod)
+AIModel.output_format_to_ollama_format(output_format: dict) (staticmethod)
+AIModel.output_format_to_responses_format(output_format: dict) -> dict (staticmethod)
+AIModel.reset_parameters(self) -> None
+AIModel.session_usage() -> dict[str, typing.Any] (staticmethod)
+AIModel.set_custom_api_param(self, name: str, written: str) -> None
+AIModel.set_offered_tools(self, tools: 'list[dict[str, Any]] | None') -> None
+AIModel.set_parameter(self, parameter_name: str, parameter_type: str, parameter_value) -> bool
+AIModel.set_parameter_list(self, params: list[dict]) -> None
+AIModel.set_reasoning_effort(self, new_value: str) -> str
+AIModel.set_stop(self, value: str) -> bool
+AIModel.set_temperature(self, value: float) -> bool
+AIModel.set_top_p(self, value: float) -> bool
+AIModel.set_user_defined_response_tokens(self, new_value: int) -> int
+AIModel.strip_unsupported_blocks_for_chat(self, messages: list[dict]) -> list[dict]
+class AIModelAzure(AIModel)
+AIModelAzure() -> None
+AIModelAzure.get_answer_from_messages(self, l_chat_memory: list[dict[str, str]], oai_streaming_mode: bool = False, print_output: bool = True, output_format: dict | None = None) -> str
+AIModelAzure.get_api_mode() -> str (classmethod)
+AIModelAzure.get_api_model_id() -> str (classmethod)
+AIModelAzure.get_azure_api_version(self) -> str
+AIModelAzure.get_azure_endpoint(self) -> str
+AIModelAzure.get_azure_key(self) -> str
+AIModelAzure.get_azure_url(self) -> str
+AIModelAzure.get_azureclient(self)
+AIModelAzure.get_configuration_errors() -> list[str] (classmethod)
+AIModelAzure.get_default_parameter_list(self) -> list[dict]
+AIModelAzure.get_frequency_penalty(self) -> float
+AIModelAzure.get_model_deployment_name(self) -> str
+AIModelAzure.get_model_name(self) -> str
+AIModelAzure.get_model_registry_name(self) -> str
+AIModelAzure.get_parameter_list(self) -> list[dict]
+AIModelAzure.get_presence_penalty(self) -> float
+AIModelAzure.get_required_variables() -> list[str] (classmethod)
+AIModelAzure.is_configured() -> bool (classmethod)
+AIModelAzure.set_frequency_penalty(self, value: float) -> bool
+AIModelAzure.set_presence_penalty(self, value: float) -> bool
+class AIModelClaude(AIModel)
+AIModelClaude() -> None
+AIModelClaude.get_answer_from_messages(self, l_chat_memory: list[dict[str, str]], oai_streaming_mode: bool = False, print_output: bool = True, output_format: dict | None = None) -> str
+AIModelClaude.get_api_model_id() -> str (classmethod)
+AIModelClaude.get_default_parameter_list(self) -> list[dict]
+AIModelClaude.get_parameter_list(self) -> list[dict]
+AIModelClaude.get_required_variables() -> list[str] (classmethod)
+AIModelClaude.is_configured() -> bool (classmethod)
+AIModelClaude.set_offered_tools(self, tools: 'list[dict[str, Any]] | None') -> None
+class AIModelFactory()
+AIModelFactory(*args, **kwargs)
+AIModelFactory.available_model(provider: str, preferred_model: str = 'gpt-6-luna') -> 'tuple[str, str]' (classmethod)
+AIModelFactory.cheaper_models(alternatives: 'list[tuple[str, str, Decimal, Decimal]]', own_cost: decimal.Decimal, prompt_tokens: int, answer_tokens: int) -> 'list[tuple[str, str, Decimal]]' (classmethod)
+AIModelFactory.check_provider_again(provider: str) -> None (classmethod)
+AIModelFactory.configured_model_list(the_provider: str = 'azure') -> list[str] (classmethod)
+AIModelFactory.configured_models_supporting(capability: str) -> list[tuple[str, str]] (classmethod)
+AIModelFactory.create(model_name: str = 'gpt-6-luna', model_provider: str = 'azure') -> AIModel (classmethod)
+AIModelFactory.disabled_model_list(the_provider: str) -> list[str] (classmethod)
+AIModelFactory.discover_ollama_models(provider: str = 'ollama') -> None (classmethod)
+AIModelFactory.forget_provider(provider: str) -> None (classmethod)
+AIModelFactory.get_fallback_model_name(the_provider: str = 'azure') -> 'str | None' (classmethod)
+AIModelFactory.get_model(model_name: str = 'gpt-6-luna', model_provider: str = 'azure') -> AIModel (classmethod)
+AIModelFactory.get_model_environment_variables(the_model: str = 'all', the_provider: str = 'all', enabled_only: bool = False) -> list[str] (classmethod)
+AIModelFactory.is_model_configured(model: str, the_provider: str = 'azure') -> bool (classmethod)
+AIModelFactory.is_model_local(model: str, the_provider: str) -> bool (classmethod)
+AIModelFactory.is_ollama_provider(provider: str) -> bool (classmethod)
+AIModelFactory.is_provider_enabled(provider: str) -> bool (classmethod)
+AIModelFactory.load_model_files() -> None (classmethod)
+AIModelFactory.local_models() -> list[tuple[str, str]] (classmethod)
+AIModelFactory.model_sort_key(name: str) -> list (staticmethod)
+AIModelFactory.not_configured_action(model: str, the_provider: str = 'azure') -> str (classmethod)
+AIModelFactory.price_rows(provider: str) -> 'list[dict]' (classmethod)
+AIModelFactory.pricing_source(provider: str) -> 'tuple[str, str]' (classmethod)
+AIModelFactory.reload_provider(provider: str) -> None (classmethod)
+AIModelFactory.request_cost(price_prompt: decimal.Decimal, price_completion: decimal.Decimal, prompt_tokens: int, answer_tokens: int) -> decimal.Decimal (staticmethod)
+AIModelFactory.resolve_model_name(model_name: str, the_provider: str) -> str (classmethod)
+AIModelFactory.same_model_elsewhere(model: AIModel) -> 'list[tuple[str, str, Decimal, Decimal]]' (classmethod)
+AIModelFactory.skip_ollama_discovery() -> None (classmethod)
+AIModelFactory.supported_models_list(the_provider: str = 'azure') -> list[str] (classmethod)
+AIModelFactory.supported_providers_list() -> list[str] (classmethod)
+class AIModelFake(AIModel)
+AIModelFake() -> None
+AIModelFake.get_answer_from_messages(self, l_chat_memory: list[dict[str, str]], oai_streaming_mode: bool = False, print_output: bool = True) -> str
+AIModelFake.get_required_variables() -> list[str] (classmethod)
+AIModelFake.is_configured() -> bool (classmethod)
+AIModelFake.is_local() -> bool (classmethod)
+class AIModelOllama(AIModel)
+AIModelOllama() -> None
+AIModelOllama.app_names(listed: list[str], server: str) -> dict[str, str] (staticmethod)
+AIModelOllama.cloud_names(listed: list[str]) -> dict[str, str] (staticmethod)
+AIModelOllama.fallback_in_use() -> bool (staticmethod)
+AIModelOllama.forget_servers() -> None (staticmethod)
+AIModelOllama.get_answer_from_messages(self, l_chat_memory: list[dict[str, typing.Any]], oai_streaming_mode: bool = False, print_output: bool = True, output_format: dict | None = None) -> str
+AIModelOllama.get_api_model_id() -> str (classmethod)
+AIModelOllama.get_connection_rows() -> list[tuple[str, str, str]] (classmethod)
+AIModelOllama.get_default_parameter_list(self) -> list[dict]
+AIModelOllama.get_min_reasoning_effort() -> str (classmethod)
+AIModelOllama.get_ollama_api_base(self) -> str
+AIModelOllama.get_parameter_list(self) -> list[dict]
+AIModelOllama.get_required_variables() -> list[str] (classmethod)
+AIModelOllama.get_top_k(self) -> int | None
+AIModelOllama.installed_key(model_name: str) -> str (staticmethod)
+AIModelOllama.is_cloud_name(model_name: str) -> bool (staticmethod)
+AIModelOllama.is_configured() -> bool (classmethod)
+AIModelOllama.is_local() -> bool (classmethod)
+AIModelOllama.is_ollama_com(server: str) -> bool (staticmethod)
+AIModelOllama.is_private_server(server: str) -> bool (staticmethod)
+AIModelOllama.is_tool_use_supported(self) -> bool
+AIModelOllama.make_client(server: str, key_variable: str = '', **kwargs: Any) -> Any (staticmethod)
+AIModelOllama.persist_max_response_tokens(self, value: int) -> None
+AIModelOllama.persist_max_total_tokens(self, value: int) -> None
+AIModelOllama.query_installed_models(force_refresh: bool = False, server: 'str | None' = None, key_variable: str = '') -> set (classmethod)
+AIModelOllama.remember_cloud_copies(list_response: Any) -> None (staticmethod)
+AIModelOllama.resolve_server(server: str, fallback_server: str = '') -> str (staticmethod)
+AIModelOllama.server_answers(server: str, key_variable: str = '') -> bool (staticmethod)
+AIModelOllama.set_repeat_penalty(self, value: float | None) -> bool
+AIModelOllama.set_top_k(self, value: int | None) -> bool
+ALL_MODELS = 'all'
+ALL_PROVIDERS = 'all'
+API_BASE_CLASSES: dict
+API_PARAM_PREFIX = 'api.'
+BACKOFF_FACTOR_DEFAULT = 10
+CATALOG_DIRECTORY = 'C:\\Github\\myLocalChat\\romlib\\aimodel\\models'
+CHAT_RETRY_DELAY_SECS_DEFAULT = 10
+CLAUDE_DEFAULT_API_TIMEOUT_SECS = 300
+DEFAULTS_SECTION = 'defaults'
+DEFAULT_MODEL = 'gpt-6-luna'
+DEFAULT_PROVIDER = 'azure'
+DEFAULT_REASONING_EFFORT = 'low'
+HIGH_REASONING_EFFORT = 'high'
+LOW_REASONING_EFFORT = 'low'
+MAX_CHAT_RETRY_DEFAULT = 3
+MAX_REASONING_EFFORT = 'max'
+MEDIUM_REASONING_EFFORT = 'medium'
+MODELS_FILE_EXTENSION = '.models.ini'
+MODELS_FORMAT = 2
+MSG_NAMES_CHAT = 'messages'
+MSG_NAMES_COMPLETION = 'prompt'
+MSG_NAMES_RESPONSE = 'input'
+NONE_REASONING_EFFORT = 'none'
+NO_ANSWER_STRING = 'No answer from OpenAI Talker'
+OAI_FREQUENCY_PENALTY_DEFAULT = 0
+OAI_MAX_TOKENS_NAME_DEFAULT = 'max_tokens'
+OAI_NEW_MAX_TOKEN_NAME = 'max_completion_tokens'
+OAI_OPENAI_TIMEOUT_SECS = 300
+OAI_PRESENCE_PENALTY_DEFAULT = 0
+OAI_STOP_DEFAULT = 'None'
+OAI_TEMPERATURE_DEFAULT = 0.7
+OAI_TOP_P_DEFAULT = 0.95
+OLLAMA_API_TIMEOUT_SECS = 900
+OLLAMA_CHECK_TIMEOUT_SECS = 3
+OLLAMA_CLOUD_HOST = 'ollama.com'
+OLLAMA_DEFAULT_API_BASE = 'http://localhost:11434'
+OLLAMA_MAX_CONTEXT_TOKENS = 32768
+OPENAI_DEFAULT_API_BASE = 'https://api.openai.com/v1'
+OPENAI_NO_KEY = 'no-key'
+PROVIDER_SECTION = 'provider'
+REASONING_EFFORT_ORDER = ['none', 'low', 'medium', 'high', 'xhigh', 'max']
+TEMPLATE_PROVIDER = {'anthropic': 'claude', 'azure': 'azure', 'ollama': 'ollama', 'openai': 'openai'}
+TOOL_DEFAULT_WEBSEARCH = [{'type': 'web_search_preview'}]
+XHIGH_REASONING_EFFORT = 'xhigh'
+add_model(provider: str, name: str, identity: str, settings: 'dict[str, str] | None' = None, copy_from: str = '') -> None
+add_provider(name: str, api: str, copy_from: str = '') -> None
+api_of(provider: str) -> str
+configure(models_directory: 'Callable[[], str | None] | None' = None, template_directory: 'Callable[[], str] | None' = None, properties: 'Callable[[], Any] | None' = None, fallback_models: 'dict[str, str] | None' = None, on_discovered_model: 'Callable[[Any], None] | None' = None) -> None
+connection_keys(provider: str) -> tuple[str, ...]
+copied_settings(provider: str, model: str) -> list[tuple[str, str]]
+defaults_of(provider: str) -> list[tuple[str, str]]
+file_format(text: str) -> int
+file_providers() -> list[str]
+freeze_discovered_model(model_class: type, settings: 'dict[str, str] | None' = None) -> str
+identity_key(provider: str) -> str
+identity_keys(provider: str) -> tuple[str, ...]
+model_name_problem(name: str) -> str
+model_sections(provider: str) -> list[str]
+model_settings(provider: str, name: str) -> list[tuple[str, str]]
+models_path(provider: str) -> str
+new_provider_defaults(api: str, copy_from: str = '') -> list[tuple[str, str]]
+openai_decoder: module
+parse_peak_hours(text: str) -> 'tuple[int, int, int, int]'
+provider_files(directory: str) -> list[str]
+provider_name_problem(name: str) -> str
+refresh_model_class(model_class: type, attributes: tuple[str, ...]) -> None
+remove_model(provider: str, name: str) -> None
+remove_provider(name: str) -> str
+set_default(provider: str, key: str, written: str) -> None
+set_hosted_tools_check(check: 'Callable[[], bool] | None') -> None
+set_model_enabled(provider: str, name: str, enabled: bool) -> None
+set_model_key(provider: str, name: str, key: str, written: str) -> None
+set_provider_enabled(provider: str, enabled: bool) -> None
+setting_problem(provider: str, section: str, key: str, written: str) -> str
+update_models_directory(sample_folder: str, models_folder: str, release: str) -> None

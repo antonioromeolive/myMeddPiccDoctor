@@ -1,0 +1,156 @@
+# romlib.aiconversation 1.4.1: its interface (written by test/test_romlib_api.py --write, never by hand)
+AIC_ALLOWED_TYPES_BY_ROLE = {'assistant': {'agent', 'file', 'image_url', 'reasoning', 'text', 'tool_call'}, 'developer': {'text'}, 'internal': {'internal', 'newtopic', 'warning'}, 'system': {'text'}, 'tool': {'tool_result'}, 'user': {'agent', 'file', 'image_url', 'text'}}
+AIC_COMMAND_NEWTOPIC = '/NEWTOPIC'
+AIC_DEFAULT_MEMORY_SIZE = 6
+AIC_DEFAULT_SYSTEM_PROMPT = 'You are an AI assistant trying to be useful'
+AIC_MODEL_NAME_FOR_TOKEN_COUNT = 'gpt-4o'
+AIC_PLACEHOLDER_BY_TYPE = {'file': '[file attachment omitted: current model does not support file input]', 'image_url': '[image omitted: current model does not support image input]', 'tool_call': '[tool call]', 'tool_result': '[tool result]'}
+AIC_PLACEHOLDER_GENERIC = '[attachment omitted: current model does not support this content type]'
+AIC_TYPE_AGENT = 'agent'
+AIC_TYPE_FILE = 'file'
+AIC_TYPE_IMAGE_URL = 'image_url'
+AIC_TYPE_INTERNAL = 'internal'
+AIC_TYPE_NEWTOPIC = 'newtopic'
+AIC_TYPE_REASONING = 'reasoning'
+AIC_TYPE_TEXT = 'text'
+AIC_TYPE_TOOL_CALL = 'tool_call'
+AIC_TYPE_TOOL_RESULT = 'tool_result'
+AIC_TYPE_UNKNOWN = 'unknown'
+AIC_TYPE_WARNING = 'warning'
+class AIConversation()
+AIConversation(system_message: 'str | None' = None, max_memory: int = 6) -> None
+AIConversation.add_comment(self, text: str) -> None
+AIConversation.add_message(self, msg_role: str, msg_text: str, msg_type: str = 'text', image_url: 'str | None' = None, is_sticky=False, file_url: 'str | None' = None, model: str = '', file_name: 'str | None' = None, tool_call_id: 'str | None' = None, tool_name: 'str | None' = None) -> None
+AIConversation.change_system_message(self, new_system_message: str) -> None
+AIConversation.content_digest(self) -> str
+AIConversation.count_all_messages(self) -> int
+AIConversation.count_memory_types(self, add_sticky: bool = True, add_reasoning: bool = False) -> dict[str, int]
+AIConversation.count_non_sticky_messages(self) -> int
+AIConversation.count_sticky_messages(self) -> int
+AIConversation.delete_from_db(self, db_filename: str, chat_name: str) -> None
+AIConversation.from_file(filename, max_memory: int = 6) (classmethod)
+AIConversation.get_biggest_assistant_msg_tokens(self) -> int
+AIConversation.get_biggest_user_msg_tokens(self) -> int
+AIConversation.get_history_messages(self, ignore_internals: bool = False) -> list[AIMessage]
+AIConversation.get_history_messages_for_ai(self, add_reasoning: bool = False, strip_types: 'set[str] | None' = None) -> list[dict[str, typing.Any]]
+AIConversation.get_ith_message(self, i: int) -> AIMessage
+AIConversation.get_last_message_text(self) -> str
+AIConversation.get_max_memory_messages(self) -> int
+AIConversation.get_memory_messages(self, add_sticky: bool = True, add_reasoning: bool = False, strip_types: 'set[str] | None' = None) -> list[AIMessage]
+AIConversation.get_memory_messages_for_ai(self, add_sticky: bool = True, add_reasoning: bool = False, strip_types: 'set[str] | None' = None) -> list[dict[str, typing.Any]]
+AIConversation.get_memory_total_tokens(self) -> int
+AIConversation.get_memory_user_tokens(self) -> int
+AIConversation.get_messages(self) -> list[AIMessage]
+AIConversation.get_messages_copy(self) -> list[AIMessage]
+AIConversation.get_messages_count(self, memory_only: bool = False, count_sticky: bool = False, count_internal: bool = True) -> int
+AIConversation.get_system_prompt(self) -> str
+AIConversation.get_system_tokens(self) -> int
+AIConversation.get_token_ratio(self, model: str) -> 'float | None'
+AIConversation.get_tool_chain(self, nth: int) -> 'tuple[int, int] | None'
+AIConversation.get_tool_chains(self) -> list[tuple[int, int]]
+AIConversation.get_total_tokens(self) -> int
+AIConversation.get_user_tokens(self) -> int
+AIConversation.load_conversation(self, full_path_name: str) -> None
+AIConversation.load_from_db(self, db_filename: str, chat_name: str) -> None
+AIConversation.new_topic(self) -> None
+AIConversation.print(self, memory_only: bool = False, add_sticky: bool = True, add_internal: bool = False, text_only: bool = False) -> int
+AIConversation.print_specific_message(self, index: int, text_only: bool = False) -> bool
+AIConversation.recalculate_tokens(self) -> None
+AIConversation.remove_messages(self, remove_n_messages: int = 1, remove_sticky: bool = True) -> int
+AIConversation.remove_non_sticky_messages(self, remove_n_messages: int = 1) -> int
+AIConversation.remove_nth_message(self, nth: int) -> bool
+AIConversation.remove_tool_chain(self, nth: int) -> int
+AIConversation.restart(self) -> None
+AIConversation.save_conversation(self, full_path_name: str, max_retries: int = 3) -> None
+AIConversation.save_prompt_to_db(self, db_filename: str, chat_name: str, chat_model: str = '', db: 'AIPromptDB|None' = None) -> None
+AIConversation.save_to_db(self, db_filename: str, chat_name: str, chat_model: str = '', db: 'AIConversationDB|None' = None) -> None
+AIConversation.set_attachment_rules(self, image_rule: str = 'openai-patches 1.2', file_rule: str = 'pages 3000') -> None
+AIConversation.set_last_message_stickiness(self, sticky: bool) -> None
+AIConversation.set_last_two_messages_stickiness(self, sticky: bool) -> None
+AIConversation.set_max_memory_messages(self, max_memory: int) -> None
+AIConversation.set_nth_message_stickiness(self, nth: int, sticky: bool) -> None
+AIConversation.set_unreadable_types(self, unreadable_types: 'set[str] | None' = None) -> None
+AIConversation.show_history(self) -> int
+AIConversation.show_memory(self) -> int
+AIConversation.strip_message_types(messages: list[AIMessage], strip_types: 'set[str]') -> list[AIMessage] (staticmethod)
+AIConversation.to_dict(self) -> dict[str, typing.Any]
+AIConversation.to_string(self, memory_only: bool = False, add_sticky: bool = True, ignore_internals: bool = False) -> str
+class AIConversationDB()
+AIConversationDB(conversation_db_name: str) -> None
+AIConversationDB.REBUILD_SCRIPT = 'save_conversations_2_db.py'
+AIConversationDB.close(self)
+AIConversationDB.delete_chat(self, l_chat)
+AIConversationDB.delete_row(self, l_chat, l_msg_number)
+AIConversationDB.get_all_rows(self)
+AIConversationDB.get_chat(self, l_chat)
+AIConversationDB.insert_row(self, l_chat, l_model, l_msg_number, l_role, l_msg_type, l_content_text, l_content_image_url, l_sticky, l_content_file_name=None)
+AIConversationDB.update_row(self, l_chat, l_msg_number, l_model, l_role, l_msg_type, l_content_text, l_content_image_url, l_sticky, l_content_file_name=None)
+AIConversationDB.upsert_row(self, l_chat, l_model, l_msg_number, l_role, l_msg_type, l_content_text, l_content_image_url, l_sticky, l_content_file_name=None)
+AIConversationDB.upsert_rows_batch(self, l_chat: str, l_model: str, rows: list) -> int
+class AIMessage()
+AIMessage(role: str, content_text: str, msg_type: str, content_image_url: 'str | None' = None, sticky: bool = False, content_file_url: 'str | None' = None, model: str = '', content_file_name: 'str | None' = None, tool_call_id: 'str | None' = None, tool_name: 'str | None' = None) -> None
+AIMessage.from_dict(d) (classmethod)
+AIMessage.get_content(self) -> AIMessageContent
+AIMessage.get_estimated_tokens(self) -> int
+AIMessage.get_file_name(self) -> 'str | None'
+AIMessage.get_file_url(self) -> 'str | None'
+AIMessage.get_message_payload(self) -> dict
+AIMessage.get_model(self) -> str
+AIMessage.get_role(self) -> str
+AIMessage.get_text(self) -> str
+AIMessage.get_tool_call_id(self) -> 'str | None'
+AIMessage.get_tool_name(self) -> 'str | None'
+AIMessage.get_type(self) -> str
+AIMessage.get_url(self) -> 'str | None'
+AIMessage.get_usage(self) -> 'dict[str, int] | None'
+AIMessage.is_internal(self) -> bool
+AIMessage.is_sticky(self) -> bool
+AIMessage.is_tool_message(self) -> bool
+AIMessage.num_tokens_from_picture(self, encoded_image: str) -> int
+AIMessage.num_tokens_from_string(self, the_string: str, model_name: str = 'gpt-4o') -> int
+AIMessage.set_content(self, content: AIMessageContent) -> None
+AIMessage.set_role(self, role: str) -> None
+AIMessage.set_sticky(self, sticky: bool) -> None
+AIMessage.set_text(self, text: str) -> None
+AIMessage.set_usage(self, usage: 'dict[str, Any] | None') -> None
+AIMessage.to_dict(self) -> dict[str, typing.Any]
+AIMessage.to_string(self) -> str
+AIMessage.to_text_only_copy(self, placeholder: str = '[attachment omitted: current model does not support this content type]') -> 'AIMessage'
+class AIMessageContent()
+AIMessageContent(msg_type: str, msg_image_url: 'str | None' = '', msg_text: str = '', msg_file_url: 'str | None' = '', msg_file_name: 'str | None' = None) -> None
+AIMessageContent.from_dict(d) (classmethod)
+AIMessageContent.get_content(self) -> list[dict[str, typing.Any]]
+AIMessageContent.get_file_name(self) -> 'str | None'
+AIMessageContent.get_file_url(self) -> 'str | None'
+AIMessageContent.get_image_url(self) -> 'str | None'
+AIMessageContent.get_text(self) -> str
+AIMessageContent.get_type(self) -> str
+AIMessageContent.set_content(self, msg_type: str, msg_image_url: 'str | None' = '', msg_text: str = '', msg_file_url: 'str | None' = '', msg_file_name: 'str | None' = None) -> None
+AIMessageContent.to_dict(self) -> dict[str, typing.Any]
+AIMessageContent.to_string(self) -> str
+class AIPromptDB()
+AIPromptDB(db_name: str) -> None
+AIPromptDB.REBUILD_SCRIPT = 'save_prompts_2_db.py'
+AIPromptDB.close(self) -> None
+AIPromptDB.delete_conversation(self, the_conversation: str) -> None
+AIPromptDB.delete_prompt(self, the_conversation: str, version: int) -> None
+AIPromptDB.get_prompts(self, the_chat: str) -> list
+AIPromptDB.insert_prompt(self, the_prompt: str, the_conversation: str, the_description: str) -> None
+CONVERSATIONS_DB_DEFAULT_FILENAME = 'AIConversations.db'
+DEFAULT_FILE_RULE = 'pages 3000'
+DEFAULT_IMAGE_RULE = 'openai-patches 1.2'
+class DatabaseInUseError(Exception)
+DatabaseInUseError(db_name: str, message='Database is in use by another process')
+PROMPTS_DB_DEFAULT_FILENAME = 'AIPrompts.db'
+ROLE_ASSISTANT = 'assistant'
+ROLE_DEVELOPER = 'developer'
+ROLE_FUNCTION = 'function'
+ROLE_INTERNAL = 'internal'
+ROLE_SYSTEM = 'system'
+ROLE_TOOL = 'tool'
+ROLE_UNKNOWN = 'unknown'
+ROLE_USER = 'user'
+check_attachment_rule(text: str, kind: str) -> str
+configure(reporter: Optional[Callable[[str, str, str, str, bool], NoneType]] = None, token_counter: Optional[Callable[[str], int]] = None) -> None
+count_tokens(text: str, model_name: str = 'gpt-4o') -> int
+set_save_listener(listener) -> None

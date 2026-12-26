@@ -20,7 +20,7 @@ data/report.accountplans/*
 data/report.accountplans/*
 data/report.opportunities/*
 
-__pycache__/*
+__pycache__/
 dist/*
 build/*
 
@@ -33,5 +33,4 @@ samples/*
 .trunk/*
 debug.log
 PERSONAL.properties
-
-
+MeddPiccChecker.env

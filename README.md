@@ -5,13 +5,14 @@ AI-powered quality assessment tools for sales account plans and opportunities. T
 - **checkAccountPlan** evaluates account plans across 5 quality criteria (alignment, clarity, measurability, solution fit, completeness)
 - **checkOpportunities** evaluates opportunities against the MEDDPICC framework, 3WHYs, and close plan execution
 
-Both programs use Azure OpenAI models to perform the evaluation and produce professional PDF reports and CSV summaries.
+Both programs use AI models (Azure OpenAI by default) to perform the evaluation and produce professional PDF reports and CSV summaries.
 
 ## Table of Contents
 
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Azure OpenAI Environment Variables](#azure-openai-environment-variables)
+- [Home Folder](#home-folder)
+- [Environment Variables](#environment-variables)
 - [Configuration](#configuration)
 - [checkAccountPlan](#checkaccountplan)
   - [Input Files](#account-plan-input-files)
@@ -21,35 +22,27 @@ Both programs use Azure OpenAI models to perform the evaluation and produce prof
   - [Input Files](#opportunity-input-files)
   - [Output Files](#opportunity-output-files)
   - [Scoring](#opportunity-scoring)
+- [Processing Flow](#processing-flow)
+- [Project Structure](#project-structure)
+- [Development](#development)
 - [License](#license)
 
 ---
 
 ## Requirements
 
-- Python 3.10+
-- Azure OpenAI API access (GPT-4o / GPT-5.x deployments)
+- Python 3.12+
+- Access to at least one AI provider: Azure AI Foundry (default), Claude on Azure, Anthropic, OpenAI or Ollama
 
 **Platform support:** Windows, macOS, and Linux. On Windows, pressing `Q` during the main processing loop will gracefully stop execution. On macOS/Linux this feature is unavailable (the key press is simply ignored) but all other functionality works identically.
 
-**Python dependencies** (`requirements.txt`):
-
-| Package | Purpose |
-|---------|---------|
-| `openai` | Azure OpenAI API client |
-| `pandas` | Excel file parsing and data manipulation |
-| `openpyxl` | Excel `.xlsx` file support for pandas |
-| `reportlab` | PDF report generation |
-| `tiktoken` | Token counting for cost estimation |
-| `json-repair` | Automatic repair of malformed AI JSON responses |
-| `pyperclip` | Clipboard utilities |
-| `keyboard` | Keyboard input utilities |
+**Python dependencies** (`requirements.txt`, pinned versions): the AI clients used by `romlib`, `pandas` and `openpyxl` (Excel files), `reportlab` (PDF reports), `tiktoken` (token counting), `json-repair` (repair of malformed JSON answers), `keyboard` (the `Q` key).
 
 ## Installation
 
 ### 1. Install Python
 
-This project requires **Python 3.10 or later**.
+This project requires **Python 3.12 or later**.
 
 **Check if Python is already installed:**
 
@@ -57,7 +50,7 @@ This project requires **Python 3.10 or later**.
 python --version
 ```
 
-If not installed or the version is below 3.10, follow the instructions for your platform:
+If not installed or the version is below 3.12, follow the instructions for your platform:
 
 **Windows:**
 
@@ -88,7 +81,7 @@ sudo apt update && sudo apt install python3 python3-pip python3-venv
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd checkAccountPlanV3
+cd MeddPiccChecker
 
 # Create a virtual environment (recommended)
 python -m venv venv
@@ -104,103 +97,65 @@ source venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Create your configuration file from the template
-cp config.properties.template config.properties
-# Edit config.properties with your paths and settings
+# First start: creates the home folder with its settings, models and sample files
+python checkOpportunities.py --help
 ```
 
 > **Tip:** Always activate the virtual environment before running the programs. Your terminal prompt will show `(venv)` when it is active.
 
-## Azure OpenAI Environment Variables
+## Home Folder
 
-Each AI model requires a set of environment variables to be configured. Set these in your shell environment before running the programs.
+The programs read their settings and write everything in one folder, created at the first start:
 
-### GPT-4o (default model for checkOpportunities)
+| Path | Content |
+|------|---------|
+| `MeddPiccChecker.env` | Environment variables (keys and endpoints) |
+| `config.properties` | Settings, copied from `config.properties.template` |
+| `models/*.models.ini` | The AI models of each provider |
+| `sources/opportunities`, `sources/accountplans` | Excel files to read (they start with the `TEST_*.xlsx` samples) |
+| `reports/opportunities`, `reports/accountplans` | Everything produced: PDF, JSON, CSV, conversations |
+| `logs/MeddPiccChecker.log` | Log file |
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `AZURE_GPT4O_KEY` | Azure OpenAI API key | `ab12cd34...` |
-| `AZURE_GPT4O_EP` | Azure OpenAI endpoint URL | `https://my-resource.openai.azure.com` |
-| `AZURE_GPT4O_DEP` | Deployment name | `gpt-4o-deployment` |
-| `AZURE_GPT4O_MODEL` | Model name | `gpt-4o` |
-| `AZURE_GPT4O_VER` | API version | `2024-12-01-preview` |
+The folder is the one of `--home <folder>`, else the `MEDDPICCCHECKER_HOME` system variable, else `~/.MeddPiccChecker`. Only the default folder is created when missing: a folder you choose must already exist.
 
-### GPT-5
+## Environment Variables
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `AZURE_GPT5_KEY` | Azure OpenAI API key | `ab12cd34...` |
-| `AZURE_GPT5_EP` | Azure OpenAI endpoint URL | `https://my-resource.openai.azure.com` |
-| `AZURE_GPT5_DEP` | Deployment name | `gpt-5-deployment` |
-| `AZURE_GPT5_MODEL` | Model name | `gpt-5` |
-| `AZURE_GPT5_VER` | API version | `2024-12-01-preview` |
+Set them in the system or in `MeddPiccChecker.env` in the home folder. In that file:
 
-### GPT-5.1
+| Line | Meaning |
+|------|---------|
+| `NAME=value` | This value is used, even when the system has another one |
+| `NAME=$OTHER` | The value of the variable `OTHER` |
+| `NAME=` | The value of the system |
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `AZURE_GPT51_KEY` | Azure OpenAI API key | `ab12cd34...` |
-| `AZURE_GPT51_EP` | Azure OpenAI endpoint URL | `https://my-resource.openai.azure.com` |
-| `AZURE_GPT51_DEP` | Deployment name | `gpt-51-deployment` |
-| `AZURE_GPT51_MODEL` | Model name | `gpt-5.1` |
-| `AZURE_GPT51_VER` | API version | `2024-12-01-preview` |
+You only need the variables of the provider you use:
 
-### GPT-5.2 (default model for checkAccountPlan)
+| Variables | Provider (file in `models/`) |
+|-----------|------------------------------|
+| `AZURE_FOUNDRY_EP`, `AZURE_FOUNDRY_KEY` | Azure OpenAI / Azure AI Foundry (`azure.models.ini`), the default |
+| `AZURE_CLAUDE_EP`, `AZURE_CLAUDE_KEY` (also `AZURE_CLAUDE45_*`, `AZURE_CLAUDE46_*`) | Claude on Azure AI Foundry (`claude-azure.models.ini`) |
+| `ANTHROPIC_API_KEY` | Anthropic (`claude.models.ini`) |
+| `OPENAI_API_KEY` | OpenAI (`openai.models.ini`) |
+| `OLLAMA_API_BASE`, `OLLAMA_API_KEY`, `OLLAMA_FALLBACK_API_BASE` | Ollama (`ollama.models.ini`) |
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `AZURE_GPT52_KEY` | Azure OpenAI API key | `ab12cd34...` |
-| `AZURE_GPT52_EP` | Azure OpenAI endpoint URL | `https://my-resource.openai.azure.com` |
-| `AZURE_GPT52_DEP` | Deployment name | `gpt-52-deployment` |
-| `AZURE_GPT52_MODEL` | Model name | `gpt-5.2` |
-| `AZURE_GPT52_VER` | API version | `2024-12-01-preview` |
+`MEDDPICCCHECKER_LOG_LEVEL` sets the level of the log file: `none`, `debug`, `info` (default), `warning`, `error`. With `debug` the log also holds the texts sent to the AI and its answers.
 
-### GPT-5.4
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `AZURE_GPT54_KEY` | API key | `ab12cd34...` |
-| `AZURE_GPT54_EP` | Endpoint URL (base URL, used with OpenAI client) | `https://my-resource.openai.azure.com/...` |
-| `AZURE_GPT54_DEP` | Deployment name | `gpt-54-deployment` |
-| `AZURE_GPT54_MODEL` | Model name | `gpt-5.4` |
-| `AZURE_GPT54_VER` | API version | `2024-12-01-preview` |
-
-> **Note:** You only need to configure the environment variables for the model(s) you intend to use. The program checks which models are configured at startup. At minimum, configure GPT-4o variables for `checkOpportunities` and GPT-5.2 variables for `checkAccountPlan`.
-
-**Example (bash):**
-
-```bash
-export AZURE_GPT4O_KEY="your-api-key-here"
-export AZURE_GPT4O_EP="https://your-resource.openai.azure.com"
-export AZURE_GPT4O_DEP="gpt-4o"
-export AZURE_GPT4O_MODEL="gpt-4o"
-export AZURE_GPT4O_VER="2024-12-01-preview"
-```
-
-**Example (PowerShell):**
-
-```powershell
-$env:AZURE_GPT4O_KEY = "your-api-key-here"
-$env:AZURE_GPT4O_EP = "https://your-resource.openai.azure.com"
-$env:AZURE_GPT4O_DEP = "gpt-4o"
-$env:AZURE_GPT4O_MODEL = "gpt-4o"
-$env:AZURE_GPT4O_VER = "2024-12-01-preview"
-```
+The `AZURE_GPT4O_*`, `AZURE_GPT5*_*` variables of the previous versions are no longer read.
 
 ---
 
 ## Configuration
 
-Copy `config.properties.template` to `config.properties` and edit the values. The `config.properties` file is gitignored and will not be committed.
+Edit `config.properties` in the home folder. Relative folders are relative to the home folder.
 
 ### Configuration File Structure
 
 ```ini
 [opportunities]
 # Directory containing the source opportunity Excel files
-OPPORTUNITIES_SOURCE_DIR = DATA/sources.meddpicc
+OPPORTUNITIES_SOURCE_DIR = sources/opportunities
 # Directory where opportunity reports are generated
-OPPORTUNITIES_REPORT_DIR = DATA/reports.meddpicc
+OPPORTUNITIES_REPORT_DIR = reports/opportunities
 # Main Salesforce opportunity export file
 OPPORTUNITIES_EXCEL_FILE = my_opportunities.xlsx
 # Close Plan Events export file
@@ -214,16 +169,20 @@ LISTWITHMETRICFILENAME = OpportunityListWithMetrics.csv
 # Output CSV for opportunities with AI processing errors
 OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
 
-# AI model for the main opportunity assessment
-USE_AI_MAIN_VERSION = AIModelAzure54
-# AI model for individual MEDDPICC metric ratings
-USE_AI_METRIC_VERSION = AIModelAzure4o
+# AI model for the main assessment
+AI_MAIN_PROVIDER = azure
+AI_MAIN_MODEL = gpt-6.2-sol
+AI_MAIN_REASONING = high
+# AI model for the individual metric ratings
+AI_METRIC_PROVIDER = azure
+AI_METRIC_MODEL = gpt-6-luna
+AI_METRIC_REASONING = low
 
 [accountplan]
 # Directory containing the source account plan Excel files
-ACCOUNT_PLAN_SOURCE_DIR = DATA/sources.accountplans
+ACCOUNT_PLAN_SOURCE_DIR = sources/accountplans
 # Directory where account plan reports are generated
-ACCOUNT_PLAN_REPORT_DIR = DATA/reports.accountplans
+ACCOUNT_PLAN_REPORT_DIR = reports/accountplans
 # Strategic Priorities export file
 SOURCE_STRATEGIC_PRIORITIES = my_strategic_priorities.xlsx
 # Relationship Map export file
@@ -243,10 +202,14 @@ ACCOUNTLISTWITHMETRICFILENAME = AccountListWithMetrics.csv
 # Output CSV for accounts with AI processing errors
 ACCOUNT_WITHAIERRORS_FILEPATH = AccountWithAIERRORS.csv
 
-# AI model for the main account plan assessment
-USE_AI_MAIN_VERSION = AIModelAzure4o
-# AI model for individual metric ratings
-USE_AI_METRIC_VERSION = AIModelAzure4o
+# AI model for the main assessment
+AI_MAIN_PROVIDER = azure
+AI_MAIN_MODEL = gpt-6.2-sol
+AI_MAIN_REASONING = high
+# AI model for the individual metric ratings
+AI_METRIC_PROVIDER = azure
+AI_METRIC_MODEL = gpt-6-luna
+AI_METRIC_REASONING = low
 
 [thresholds]
 # Score color thresholds (percentage). >= HIGH → green, >= MID → orange, below → red
@@ -255,27 +218,25 @@ SCORE_THRESHOLD_MID = 40
 
 [branding]
 # Logo files displayed in PDF reports
-LOGO1 = DATA/logo1.jpg
-LOGO2 = DATA/logo2.png
+LOGO1 = elecar_logo.png
+LOGO2 = elecar_presales_logo.png
 ```
 
-### Azure OpenAI Configuration
+### AI Models
 
-AI model endpoints, deployments, and API keys are configured in the `AIModelAzure*.py` files. The active models are selected in the properties file via two settings per section:
+Each section (`[opportunities]`, `[accountplan]`) chooses two models: `AI_MAIN_*` for the main assessment (the large call) and `AI_METRIC_*` for the individual Yes/No metric questions.
 
 | Setting | Description |
 |---------|-------------|
-| `USE_AI_MAIN_VERSION` | Model used for the main assessment call (the large Q&A evaluation) |
-| `USE_AI_METRIC_VERSION` | Model used for the individual metric rating functions |
+| `AI_MAIN_PROVIDER`, `AI_METRIC_PROVIDER` | The provider: the name of a `models/<provider>.models.ini` file |
+| `AI_MAIN_MODEL`, `AI_METRIC_MODEL` | A model of that file, which must have `enabled = true` |
+| `AI_MAIN_REASONING`, `AI_METRIC_REASONING` | Reasoning effort: `none`, `low`, `medium`, `high`, `xhigh`, `max` (the ones the model accepts) |
 
-Supported values: `AIModelAzure4o` (GPT-4o), `AIModelAzure5` (GPT-5), `AIModelAzure51` (GPT-5.1), `AIModelAzure52` (GPT-5.2), `AIModelAzure54` (GPT-5.4).
+Defaults of both programs: `gpt-6.2-sol` with `high` and `gpt-6-luna` with `low`, both of `azure`.
 
-Defaults when not specified in the properties file:
+The `USE_AI_MAIN_VERSION` and `USE_AI_METRIC_VERSION` settings of the previous versions mean nothing now: replace them with the `AI_*` ones.
 
-| Program | `USE_AI_MAIN_VERSION` | `USE_AI_METRIC_VERSION` |
-|---------|-----------------------|-------------------------|
-| `checkOpportunities` | `AIModelAzure54` | `AIModelAzure4o` |
-| `checkAccountPlan` | `AIModelAzure4o` | `AIModelAzure4o` |
+> **Note:** scores depend on the model. Do not compare totals produced by different models: the model name is part of the report file names.
 
 ### Score Color Thresholds
 
@@ -297,7 +258,7 @@ Evaluates the quality and completeness of customer account plans by analyzing st
 ### Usage
 
 ```bash
-# Run with default config.properties
+# Run with config.properties of the home folder
 python checkAccountPlan.py
 
 # Run with an alternative configuration file
@@ -308,7 +269,8 @@ python checkAccountPlan.py -p /path/to/my_config.properties
 
 | Parameter | Short | Required | Description |
 |-----------|-------|----------|-------------|
-| `--properties` | `-p` | No | Path to an alternative properties file (default: `config.properties`) |
+| `--home` | | No | The home folder (see [Home Folder](#home-folder)) |
+| `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
 | `--help` | `-h` | No | Show help message |
 
 ### Account Plan Input Files
@@ -403,9 +365,9 @@ All output files are written to the directory specified by `ACCOUNT_PLAN_REPORT_
 | `{Account}-{Code}-OpportunityReport-{Model}.pdf` | Professional PDF report with scores and recommendations |
 | `{Account}-{Code}-OriginalData-{Model}.txt` | Parsed account data as sent to the AI |
 | `{Account}-{Code}-Conversation-{Model}.conv.txt` | Full AI conversation log with token counts |
-| `AccountListWithMetrics.csv` | Aggregate CSV with all account scores |
-| `AccountWithAIERRORS.csv` | Accounts where AI processing failed |
-| `AccountList.csv` | Initial parsed account data |
+| `AccountPlanListWithMetrics.csv` | Aggregate CSV with all account scores |
+| `AccountPlanWithAIERRORS.csv` | Accounts where AI processing failed |
+| `AccountPlanParsedList.csv` | Initial parsed account data |
 
 ### Account Plan Scoring
 
@@ -439,7 +401,7 @@ Evaluates sales opportunities against the MEDDPICC methodology, 3WHYs framework,
 ### Usage
 
 ```bash
-# Run with default config.properties
+# Run with config.properties of the home folder
 python checkOpportunities.py
 
 # Run with an alternative configuration file
@@ -450,7 +412,8 @@ python checkOpportunities.py -p /path/to/my_config.properties
 
 | Parameter | Short | Required | Description |
 |-----------|-------|----------|-------------|
-| `--properties` | `-p` | No | Path to an alternative properties file (default: `config.properties`) |
+| `--home` | | No | The home folder (see [Home Folder](#home-folder)) |
+| `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
 | `--help` | `-h` | No | Show help message |
 
 ### Opportunity Input Files
@@ -549,10 +512,10 @@ A 0-100 probability of winning the deal, based on the combined MEDDPICC and 3WHY
 
 | Rating | Score Range |
 |--------|------------|
-| Poor | 0 - 59 |
-| Improvable | 60 - 75 |
-| Good | 76 - 100 |
-| Excellent | 101 - 120 |
+| Poor | 0 - 34 |
+| Improvable | 35 - 64 |
+| Good | 65 - 89 |
+| Excellent | 90 - 120 |
 
 Each MEDDPICC component also includes a **Q&A assessment** - a set of targeted Yes/No questions that validate the quality of the data entered.
 
@@ -583,7 +546,7 @@ Excel Files (Salesforce Export)
   For each item:
     - Skip if report already exists
     - Skip if data is empty (generate empty JSON)
-    - Call Azure OpenAI for AI evaluation
+    - Call the AI model for the evaluation
     - Validate and repair JSON response
     - Embed computed metrics
     - Generate PDF report
@@ -601,7 +564,7 @@ Excel Files (Salesforce Export)
 ## Project Structure
 
 ```
-checkAccountPlanV3/
+MeddPiccChecker/
 ├── checkAccountPlan.py          # Main program: account plan evaluation
 ├── checkOpportunities.py        # Main program: opportunity evaluation
 ├── checkAccountPlan_PROMPT.py   # AI system prompts for account plans
@@ -610,14 +573,10 @@ checkAccountPlanV3/
 ├── opportunity_classes.py       # Opportunity, CloseEvent classes
 ├── account_plan_report.py       # PDF report generator for account plans
 ├── opportunity_report.py        # PDF report generator for opportunities
-├── AIModel.py                   # Abstract base class for AI models
-├── AIModelAzure4o.py            # Azure GPT-4o implementation
-├── AIModelAzure5.py             # Azure GPT-5 implementation
-├── AIModelAzure51.py            # Azure GPT-5.1 implementation
-├── AIModelAzure52.py            # Azure GPT-5.2 implementation
-├── AIModelAzure54.py            # Azure GPT-5.4 implementation
-├── AIModelFactory.py            # Factory for AI model instantiation
-├── AIConversation.py            # Multi-turn conversation management
+├── app_home.py                  # Home folder, environment file, logging
+├── ai_access.py                 # AI models and calls of the two programs
+├── romlib/                      # AI library copied from myLocalChat (never edit it here)
+├── update_romlib.py             # Updates the romlib copy
 ├── manual_metrics.py            # MEDDPICC Q&A assessment via AI
 ├── metric_parser.py             # Metric embedding into JSON
 ├── data_utils.py                # Data cleaning and null handling
@@ -628,17 +587,37 @@ checkAccountPlanV3/
 ├── rom_util.py                  # General utilities
 ├── rom_printing_utils.py        # Console output with colors
 ├── rom_timer.py                 # Performance timing
-├── rom_exceptions.py            # Custom exceptions
-├── config.properties.template   # Configuration template
-├── config.properties            # Local configuration (gitignored)
+├── config.properties.template   # Settings template
+├── MeddPiccChecker.TEMPLATE.env # Environment file template
 ├── requirements.txt             # Python dependencies
-├── LICENSE                      # MIT License
-└── DATA/
-    ├── sources.meddpicc/        # Opportunity Excel source files
-    ├── sources.accountplans/    # Account plan Excel source files
-    ├── reports.meddpicc/        # Generated opportunity reports
-    └── reports.accountplans/    # Generated account plan reports
+├── requirements_build.txt       # Dependencies of the build
+├── build_dist.py                # Builds the distribution (MeddPiccChecker.spec)
+├── vscode_deploy.py             # Copies the zip and installs the build
+├── tests/                       # Offline tests
+├── data/                        # Sample Excel files
+└── LICENSE                      # MIT License
 ```
+
+## Development
+
+**Tests** (no AI call, no key read, no change to the real home folder):
+
+```bash
+python -m unittest discover -s tests
+```
+
+**Build** (from a virtual environment with both requirements files):
+
+```bash
+pip install -r requirements.txt -r requirements_build.txt
+python build_dist.py
+```
+
+It creates `dist/MeddPiccChecker`, with `checkOpportunities` and `checkAccountPlan`, and its zip. Then it copies the zip to `MY_VSCODE_ZIP_DIR/MeddPiccChecker` and installs the build in `MY_VSCODE_INSTALL_DIR/MeddPiccChecker`; a variable that is not set skips its step.
+
+**Version**: `version.txt`, updated by the pre-commit hook. Enable it once per clone with `git config core.hooksPath .githooks`.
+
+**romlib** is a copy of the packages of the myLocalChat project. Change them there, commit, then run `python update_romlib.py [folder of myLocalChat]` (default `../myLocalChat`). `romlib/SOURCE.txt` records the commit copied.
 
 ## License
 
