@@ -5,18 +5,15 @@
     "version": "0.2.0",
     "configurations": [
 
-    
-
-
         {
-            "name": "OPPORTUNITIES",
+            "name": "OPPORTUNITIES (TEST)",
             "type": "debugpy",
             "request": "launch",
             "program": "checkOpportunities.py",
             "console": "externalTerminal"
         },
         {
-            "name": "ACCOUNT PLANS",
+            "name": "ACCOUNT PLANS (TEST)",
             "type": "debugpy",
             "request": "launch",
             "program": "checkAccountPlan.py",

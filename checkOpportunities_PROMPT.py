@@ -50,6 +50,7 @@ Style and constraints:
   Weight scores 50% checklist validation (Yes ratio), 30% documented evidence/approvals (e.g., signed-off criteria, matrices, references), 20% narrative clarity. 
   If any inconsistency is detected (e.g., high narrative vs. all 'No'), auto-downgrade to the cap and log a data_quality_warning explaining the adjustment.
 - Treat the CLOSE PLAN section as the canonical source of truth; do not invent or infer unlisted steps.
+- If the CLOSE PLAN has no events between "Close plan Events BEGIN" and "Close plan Events END" (e.g. it shows "(no close plan events present)" or "N/A"), treat the close plan as ABSENT: score it 0 and do NOT treat "N/A" or the placeholder as a close plan event or listed entry.
 - Anchor the close_plan_assessment strictly to the listed Close plan Events; any additional steps must be presented only as recommendations under areas_to_improve, not as facts.
 - Map each close plan event to owner, due date, and status; when missing, mark as "N/A", flag as risk, and reduce Decision Process/Procurement Process scores accordingly.
 - Harmonize Decision Process and Procurement Process with the Close Plan; if dates conflict, prefer the Close Plan and call out discrepancies in data_quality_warnings.
@@ -576,6 +577,7 @@ Style and constraints:
   Weight scores 50% checklist validation (Yes ratio), 30% documented evidence/approvals (e.g., signed-off criteria, matrices, references), 20% narrative clarity. 
   If any inconsistency is detected (e.g., high narrative vs. all 'No'), auto-downgrade to the cap and log a data_quality_warning explaining the adjustment.
 - Treat the CLOSE PLAN section as the canonical source of truth; do not invent or infer unlisted steps.
+- If the CLOSE PLAN has no events between "Close plan Events BEGIN" and "Close plan Events END" (e.g. it shows "(no close plan events present)" or "N/A"), treat the close plan as ABSENT: score it 0 and do NOT treat "N/A" or the placeholder as a close plan event or listed entry.
 - Anchor the close_plan_assessment strictly to the listed Close plan Events; any additional steps must be presented only as recommendations under areas_to_improve, not as facts.
 - Map each close plan event to owner, due date, and status; when missing, mark as "N/A", flag as risk, and reduce Decision Process/Procurement Process scores accordingly.
 - Harmonize Decision Process and Procurement Process with the Close Plan; if dates conflict, prefer the Close Plan and call out discrepancies in data_quality_warnings.
@@ -896,6 +898,7 @@ SECTION 3 : SCORING RULES (all scoring logic, stated once)
  
 3.6 Close Plan scoring rules
   Treat the Close Plan as the canonical source of truth. Do not invent or infer steps not listed.
+  If the Close Plan section contains no events between "Close plan Events BEGIN" and "Close plan Events END" (e.g. it shows "(no close plan events present)" or "N/A"), treat the Close Plan as ABSENT: score it 0 and do NOT treat "N/A" or the placeholder text as a close plan event or listed entry.
   Map each close plan event to: owner, due date, and status. When any of these are missing, mark as "N/A", flag as a risk in comments, and reduce Decision Process and Procurement Process scores accordingly.
   Validate sequencing and dependencies across events; highlight critical-path risks under "to_review" in comments.
   If the opportunity Close Date does not align to the final close plan milestone, flag the misalignment in "data_quality_warnings".
@@ -1249,6 +1252,7 @@ SECTION 3 : SCORING RULES (all scoring logic, stated once)
 
 3.6 Close Plan scoring rules
   Treat the Close Plan as the canonical source of truth. Do not invent or infer steps not listed.
+  If the Close Plan section contains no events between "Close plan Events BEGIN" and "Close plan Events END" (e.g. it shows "(no close plan events present)" or "N/A"), treat the Close Plan as ABSENT: score it 0 and do NOT treat "N/A" or the placeholder text as a close plan event or listed entry.
   Map each close plan event to: owner, due date, and status. When any of these are missing, mark as "N/A", flag as a risk in comments, and reduce Decision Process and Procurement Process scores accordingly.
   Validate sequencing and dependencies across events; highlight critical-path risks under "to_review" in comments.
   If the opportunity Close Date does not align to the final close plan milestone, flag the misalignment in "data_quality_warnings".
@@ -1704,6 +1708,7 @@ SECTION 3 : SCORING RULES (all scoring logic, stated once)
 
 3.6 Close Plan scoring rules
   Treat the Close Plan as the canonical source of truth. Do not invent or infer steps not listed.
+  If the Close Plan section contains no events between "Close plan Events BEGIN" and "Close plan Events END" (e.g. it shows "(no close plan events present)" or "N/A"), treat the Close Plan as ABSENT: score it 0 and do NOT treat "N/A" or the placeholder text as a close plan event or listed entry.
   Map each close plan event to: owner, due date, and status. When any of these are missing, mark as "N/A", flag as a risk in comments, and reduce Decision Process and Procurement Process scores accordingly.
   Validate sequencing and dependencies across events; highlight critical-path risks under "to_review" in comments.
   If the opportunity Close Date does not align to the final close plan milestone, flag the misalignment in "data_quality_warnings".

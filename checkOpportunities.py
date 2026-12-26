@@ -529,11 +529,13 @@ print("\n ")
 
 try:
     ai_model = ai_access.create_model("opportunities", ai_access.MAIN, 32000)
-    ai_access.create_model("opportunities", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
+    metric_ai_model = ai_access.create_model("opportunities", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
 except ai_access.AIConfigurationError as e:
     printColor(f"✗ ERROR: {e}", "red")
     sys.exit(1)
 ai_model_name:str = ai_model.get_model_name()
+
+printColor(f"AI models → main: {ai_model_name}, metric: {metric_ai_model.get_model_name()}", "cyan")
 total_accounts = len(opportunity_dict)
 
 logo1:str  = rc.LOGO1

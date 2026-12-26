@@ -236,6 +236,15 @@ Defaults of both programs: `gpt-6.2-sol` with `high` and `gpt-6-luna` with `low`
 
 The `USE_AI_MAIN_VERSION` and `USE_AI_METRIC_VERSION` settings of the previous versions mean nothing now: replace them with the `AI_*` ones.
 
+#### Adding a new model
+
+1. In the home folder, open `models/<provider>.models.ini` and add a section for the model: copy the TEMPLATE at the end of the file. A section lists only what differs from `[defaults]`.
+2. Set `enabled = true` in the section. No code to write.
+3. Set the variables of the provider, if they are new (see [Environment Variables](#environment-variables)).
+4. Choose the model with `AI_MAIN_MODEL` and/or `AI_METRIC_MODEL` in `config.properties`.
+
+The model must accept a strict JSON schema (`structured_output = true`) to be used for the main assessment.
+
 > **Note:** scores depend on the model. Do not compare totals produced by different models: the model name is part of the report file names.
 
 ### Score Color Thresholds

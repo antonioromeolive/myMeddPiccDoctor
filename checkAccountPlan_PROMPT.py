@@ -332,7 +332,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "name": "string",
         "comments": "string (<= 600 characters)",
         "areas_to_improve": "array of strings",
-        "rating": "string - one of: 'poor', 'Fair', 'Excellent'"
+        "rating": "string - one of: 'Poor', 'Fair', 'Good', 'Excellent'"
       },
     ],
     "use_cases": [
@@ -342,7 +342,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "areas_to_improve": "array of strings",
         "annualized_savings": "number (float)",
         "number_of_users": "integer",
-        "rating": "string - one of: 'poor', 'Fair', 'Excellent'"
+        "rating": "string - one of: 'Poor', 'Fair', 'Good', 'Excellent'"
       }
     ],
     "partners": [
@@ -350,7 +350,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "name": "string",
         "comments": "string (<= 600 characters)",
         "areas_to_improve": "array of strings",
-        "rating": "string - one of: 'poor', 'Fair', 'Excellent'"
+        "rating": "string - one of: 'Poor', 'Fair', 'Good', 'Excellent'"
       }
     ],
     "actions": [
@@ -361,7 +361,7 @@ JSON output schema (use exactly these keys and types and ALWAYS check it is a va
         "due_date": "string (e.g., '2023-12-31')",
         "comments": "string (<= 600 characters)",
         "areas_to_improve": "array of strings",
-        "rating": "string - one of: 'poor', 'Fair', 'Excellent'"
+        "rating": "string - one of: 'Poor', 'Fair', 'Good', 'Excellent'"
       }
     ],
     "data_quality_warnings": "array of strings"
@@ -377,3 +377,150 @@ Hard rules:
 5) Before responding, self-parse your JSON mentally and fix any errors so it is parseable by a standard JSON parser.
 
 """
+
+
+# ===========================================================================
+# ACCOUNT_PLAN_SCORECARD_SCHEMA - strict json_schema for the main AI call.
+#
+# This is the machine-enforced counterpart to the prose schema embedded in
+# system_prompt_v5 above. It mirrors what MEDDPICC_SCORECARD_SCHEMA does for
+# the opportunities pipeline: the Structured-Outputs API enforces the exact
+# shape, so the prompt only has to drive scoring/content quality.
+#
+# NOTE on strict-mode schema rules (why the schema looks the way it does):
+#   - every object MUST set "additionalProperties": False,
+#   - every property MUST be listed in "required" (optional fields are modelled
+#     as nullable via type unions, e.g. ["string", "null"]),
+#   - length/range keywords (maxLength, minItems, minimum, ...) are NOT allowed,
+#     so field/array size limits live in the PROMPT as guidance only.
+#
+# The per-section `rating` is enum-locked with the EXACT casing that
+# account_plan_report.py expects, because it looks the value up as a ReportLab
+# style name (f"Rating{rating}" -> RatingPoor/RatingFair/RatingGood/
+# RatingExcellent). Enforcing the enum guarantees the report's rating colors
+# render (a lowercase 'poor' would silently fall back to the default style).
+# overall_rating uses its own lowercase enum (it is .upper()-ed before lookup
+# in the report, so casing is safe there).
+# ===========================================================================
+
+def _ap_criterion_schema() -> dict:
+    """Schema for one entry in the top-level scored `criteria` array."""
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "id": {"type": "string"},
+            "name": {"type": "string"},
+            "score": {"type": "integer"},
+            "max": {"type": "integer"},
+            "comments": {"type": "string"},
+            "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["id", "name", "score", "max", "comments", "areas_to_improve"],
+    }
+
+
+ACCOUNT_PLAN_SCORECARD_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "account_name": {"type": ["string", "null"]},
+        "account_code": {"type": ["string", "null"]},
+        "overall_score": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "total": {"type": "integer"},
+                "max": {"type": "integer"},
+            },
+            "required": ["total", "max"],
+        },
+        "overall_rating": {"type": "string", "enum": ["poor", "improvable", "good", "excellent"]},
+        "overall_assessment": {"type": "string"},
+        "relationship_map_present": {"type": "boolean"},
+        "criteria": {"type": "array", "items": _ap_criterion_schema()},
+        "strategic_priorities": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "comments": {"type": "string"},
+                    "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["id", "name", "comments", "areas_to_improve"],
+            },
+        },
+        "initiatives": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "comments": {"type": "string"},
+                    "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+                    "rating": {"type": "string", "enum": ["Poor", "Fair", "Good", "Excellent"]},
+                },
+                "required": ["id", "name", "comments", "areas_to_improve", "rating"],
+            },
+        },
+        "use_cases": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string"},
+                    "comments": {"type": "string"},
+                    "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+                    "annualized_savings": {"type": ["number", "null"]},
+                    "number_of_users": {"type": ["integer", "null"]},
+                    "rating": {"type": "string", "enum": ["Poor", "Fair", "Good", "Excellent"]},
+                },
+                "required": ["name", "comments", "areas_to_improve", "annualized_savings", "number_of_users", "rating"],
+            },
+        },
+        "partners": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string"},
+                    "comments": {"type": "string"},
+                    "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+                    "rating": {"type": "string", "enum": ["Poor", "Fair", "Good", "Excellent"]},
+                },
+                "required": ["name", "comments", "areas_to_improve", "rating"],
+            },
+        },
+        "actions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "status": {"type": "string"},
+                    "due_date": {"type": ["string", "null"]},
+                    "comments": {"type": "string"},
+                    "areas_to_improve": {"type": "array", "items": {"type": "string"}},
+                    "rating": {"type": "string", "enum": ["Poor", "Fair", "Good", "Excellent"]},
+                },
+                "required": ["id", "name", "status", "due_date", "comments", "areas_to_improve", "rating"],
+            },
+        },
+        "data_quality_warnings": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": [
+        "account_name", "account_code", "overall_score", "overall_rating",
+        "overall_assessment", "relationship_map_present", "criteria",
+        "strategic_priorities", "initiatives", "use_cases", "partners",
+        "actions", "data_quality_warnings",
+    ],
+}

@@ -208,7 +208,11 @@ class Opportunity():
             
             close_plan_string = close_plan_string + "Close plan Events END\n"                     
         else:
-            close_plan_string = "N/A"
+            close_plan_string = (
+                "     Close plan Events BEGIN\n"
+                "     (no close plan events present)\n"
+                "Close plan Events END\n"
+            )
 
         return (
             f"Account Name: {self.account_name}\n"

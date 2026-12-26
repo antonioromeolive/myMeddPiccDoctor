@@ -64,7 +64,7 @@ from extract_fields import (
 
 )
 
-from checkAccountPlan_PROMPT import system_prompt_v5
+from checkAccountPlan_PROMPT import system_prompt_v5, ACCOUNT_PLAN_SCORECARD_SCHEMA
 
 ############################################################
 ###     GLOBAL VARIABLES                                ###
@@ -763,11 +763,13 @@ print("\n ")
 
 try:
     ai_model = ai_access.create_model("accountplan", ai_access.MAIN, 64000)
-    ai_access.create_model("accountplan", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
+    metric_ai_model = ai_access.create_model("accountplan", ai_access.METRIC, ai_access.METRIC_RESPONSE_TOKENS)   # stop now, not halfway
 except ai_access.AIConfigurationError as e:
     printColor(f"✗ ERROR: {e}", "red")
     sys.exit(1)
 ai_model_name:str = ai_model.get_model_name()
+
+printColor(f"AI models → main: {ai_model_name}, metric: {metric_ai_model.get_model_name()}", "cyan")
 total_accounts = len(accounts_dict)
 
 logo1:str = rc.LOGO1
@@ -923,7 +925,17 @@ for the_account_code, the_account in accounts_dict.items():
         # Call AI (without all the metrics the assessment is not asked: the account goes to the errors file)
         if not metrics_error:
             printColor(f"🤖 Querying {ai_model_name}...", "cyan")
-            ai_response = ai_access.ask(ai_model, conversation)
+            # Strict json_schema (Structured Outputs) enforces the exact account-plan
+            # scorecard shape on the API side, mirroring the opportunities pipeline.
+            # To revert to prompt-only JSON, drop the output format argument below.
+            ai_response = ai_access.ask(ai_model, conversation, {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "account_plan_scorecard",
+                    "strict": True,
+                    "schema": ACCOUNT_PLAN_SCORECARD_SCHEMA,
+                },
+            })
         ai_response = fix_json_if_wrong(ai_response)
         
         # Validate AI response

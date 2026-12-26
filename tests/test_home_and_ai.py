@@ -163,6 +163,8 @@ def answer(self, messages, oai_streaming_mode=False, print_output=True, output_f
     self._last_call_prompt_tokens, self._last_call_response_tokens, self._last_call_total_tokens = 1000, 100, 1100
     self._add_call_to_totals()
     result = SCORECARD if is_main else "1) Is it clear? Yes"
+    if is_main and not (output_format or {}).get("json_schema", {}).get("strict"):
+        raise AssertionError("the assessment must be asked with a strict JSON schema")
     if FAIL == ("main" if is_main else "metric"):
         self._last_error_message = "made-up failure"
         result = aimodel.NO_ANSWER_STRING

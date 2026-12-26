@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+# Run the two pipelines (settings: config.properties of the home folder)
+python checkOpportunities.py            # MEDDPICC / 3WHYs opportunity assessment
+python checkAccountPlan.py              # account-plan quality assessment
+python checkOpportunities.py -p other.properties   # use an alternative config
+python checkOpportunities.py --home <folder>       # another home folder (it must exist)
+
+# Tests: offline, the AI is replaced, temporary home folders
+python -m unittest discover -s tests
+
+# Build (needs requirements_build.txt); it also DEPLOYS to MY_VSCODE_ZIP_DIR and MY_VSCODE_INSTALL_DIR
+python build_dist.py
+
+# Update the copy of romlib from ../myLocalChat (committed files only)
+python update_romlib.py
+
+# Lint (configs already suppress most style noise; F401 etc. ignored)
+flake8 .
+pylint <file>.py
+```
+
+`requirements.txt` is pinned. The two `check*.py` entry points are **not guarded**: importing them runs the whole pipeline (see below).
+
+## Home folder and environment variables
+
+Everything the programs read or write is in the home folder: `--home`, else `MEDDPICCCHECKER_HOME`, else `~/.MeddPiccChecker` (`app_home.py`). It holds `MeddPiccChecker.env`, `config.properties`, `models/*.models.ini`, `sources/`, `reports/` and `logs/`. Entry points call `app_home.start()` **before** importing `rom_const`, which reads the settings at import.
+
+A value written in `MeddPiccChecker.env` wins over the system one; an empty line uses the system one. The default models need `AZURE_FOUNDRY_EP` and `AZURE_FOUNDRY_KEY`. See the README for the other providers. Never print the value of these variables.
+
+## Architecture
+
+Two parallel, near-identical pipelines (`checkOpportunities.py` ≈ 1300 lines, `checkAccountPlan.py`) share the same supporting infrastructure. Understanding one transfers to the other. The flow per item: parse Excel → build domain object → optionally call AI → post-process JSON → render PDF → append to summary CSV.
+
+### Entry points run at import time
+`checkOpportunities.py` / `checkAccountPlan.py` have **no `main()` and no `if __name__` guard**. The argument parsing, file parsing, and the big processing loop all execute at module top level. The `-p/--properties` flag calls `rc.reload_config()` and then **manually re-binds** the module-level `SOURCE_DIR`, `REPORT_DIR` etc. globals (config values captured at import are stale after reload — this re-bind is why). When adding a new config-derived global, remember to re-bind it in that argument-handling block too.
+
+### Config: `rom_const.py`
+All runtime config + every constant lives here. Config values are read from `config.properties` (via `configparser`) into module-level constants **at import**. `reload_config(path)` re-reads and re-assigns the `global`s — any new config constant must be added in **both** the top-level assignment block **and** inside `reload_config()`. `HEADER_MAPPING` (from the `[header_mapping]` section, case-preserving) remaps Salesforce Excel column names to the code-expected names via `remap_dataframe_headers()`; this is how column renames are absorbed without touching parse code.
+
+### AI library: `romlib/` (a copy) and `ai_access.py`
+`romlib/` holds the packages `aimodel`, `aiconversation` and `ini` of the myLocalChat project. **Never edit it here**: change it in myLocalChat, commit there, then run `update_romlib.py`. `romlib/SOURCE.txt` records the commit copied.
+
+`ai_access.py` is the only place where the programs create and call models:
+- `create_model(section, use, response_tokens)` reads `AI_MAIN_*` / `AI_METRIC_*` (`PROVIDER`, `MODEL`, `REASONING`) of the section and raises `AIConfigurationError` when the model cannot be used. There is no fallback model.
+- `ask(model, conversation, output_format)` makes the main call and returns `""` without an answer.
+- `ask_metric(section, system_prompt, text)` makes a metric call and raises `AIAnswerError` without an answer, so that a failure is never cached as an answer.
+
+Models are defined in `models/<provider>.models.ini` of the home folder, not in code: a new model is a new section with `enabled = true`.
+
+### Conversations: `romlib.aiconversation`
+**Sticky** messages survive memory trimming. **Internal** ones (`ROLE_INTERNAL`) are saved in the `.conv.txt` file (JSONL) but never sent to the AI.
+
+### The multi-call MEDDPICC flow (the expensive, non-obvious part)
+For each non-empty opportunity, the loop in `checkOpportunities.py` makes **~10 separate AI calls** before the main scorecard call: one recap + one per MEDDPICC component + 3WHYs, all defined in `manual_metrics.py`. Each produces a Yes/No Q&A rating, is **cached to a `ManualMetric-*.txt` file**, and is added to the conversation as a sticky message. Then one **main call** (currently strict `json_schema`, `system_prompt_v4_schema`) generates the scorecard, after which Q&A, original text, and a recomputed total score are embedded (`json_opportunity_utils.py`).
+
+The metric model is `AI_METRIC_*`; the functions of `manual_metrics.py` call `ai_access.ask_metric()`. When a metric fails, the main call is not made and the item goes to the errors CSV.
+
+`checkAccountPlan.py` works in the same way (5 metric calls, not cached) and asks for `ACCOUNT_PLAN_SCORECARD_SCHEMA`. The `rating` values of that schema must keep the casing of the style names of `account_plan_report.py` (`RatingPoor`...).
+
+### Idempotency / resumability
+Runs are resumable by design: if the `TotalJson-<model>.json` for an item already exists it is loaded and the AI calls are skipped; the per-component `ManualMetric-*.txt` caches are reused too. To force reprocessing, delete the relevant output files. Empty opportunities (all MEDDPICC + 3WHYs blank) get a minimal `No-AI` JSON without any AI call.
+
+### Temporary "JSON-format comparison" experiment
+`checkOpportunities.py` contains clearly-marked experiment scaffolding (`_experiment_build_variant_outputs` and two variant blocks in the loop) that, when enabled, makes **extra billed AI calls** (now disabled by a triple-quoted string) to compare prose vs `json_object` vs `json_schema` output. Variant 3 (strict schema) was adopted as the main flow; the experiment blocks are flagged for deletion. Don't mistake this for production logic.
+
+### Reports & utilities
+- `opportunity_report.py` (`MEDDPICCReport`) / `account_plan_report.py` render the PDFs with ReportLab from the `TotalJson` file; color thresholds come from `[thresholds]` config.
+- `file_utils.py` — Excel reading/cleaning, header remapping, `get_qualified_filename()` (the `{Name}-{Code}-{kind}-{model}.{ext}` convention for every output).
+- `json_utils.py` / `json_opportunity_utils.py` — JSON validation, fence stripping, `json-repair`-based fixing of malformed AI output, and score recomputation.
+- `data_utils.py` — null/`nan`/`N/A` cleaning and empty-JSON generation.
+- `rom_printing_utils.py` — colored console output (`printColor`) and `debugLog` (written to the log file of the home folder with `MEDDPICCCHECKER_LOG_LEVEL=debug`).
+
+## Platform notes
+Primary dev/run environment is Windows. The "press Q to quit the loop" feature uses `msvcrt` and is Windows-only (silently no-ops elsewhere). Output PDFs are written under nested `geo/region/pod` folders derived from the opportunity's area-of-account fields.

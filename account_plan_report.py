@@ -792,10 +792,13 @@ class AccountPlanReport:
                 else:
                     savings_text = "$0"
 
+                users = uc.get('number_of_users', 0)
+                users_text = "N/A" if users is None else str(users)
+
                 table_data.append([
                     Paragraph(str(uc.get('name', 'Unknown')), self.styles['SmallText']),
                     Paragraph(rating, rating_style),
-                    Paragraph(str(uc.get('number_of_users', 0)), self.styles['SmallText']),
+                    Paragraph(users_text, self.styles['SmallText']),
                     Paragraph(savings_text, self.styles['SmallText']),
                     Paragraph(uc.get('comments', ''), self.styles['SmallText'])
                 ])
