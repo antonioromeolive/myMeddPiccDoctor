@@ -2,7 +2,7 @@
 # File:          manual_metrics.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo, Thomas Lepatre
-# Version:       2.0.17
+# Version:       2.0.18
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
