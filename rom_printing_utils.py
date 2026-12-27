@@ -6,7 +6,7 @@
 # ---------------------------------------------------------------------------
 """
 Printing in colour (romlib.console) and the debug log: debugLog() writes to the log file of the home folder
-(logs/MeddPiccChecker.log) when MEDDPICCCHECKER_LOG_LEVEL is debug.
+(logs/myMeddPiccDoctor.log) when MYMEDDPICCDOCTOR_LOG_LEVEL is debug.
 """
 import logging
 
@@ -14,7 +14,7 @@ from romlib.console.rom_printing_utils import printColor, printColorSameLine, pr
 
 __all__ = ["printColorSameLine", "printColor", "printPropertyValue", "printCredits", "debugLog"]
 
-logger = logging.getLogger("MeddPiccChecker")
+logger = logging.getLogger("myMeddPiccDoctor")
 
 
 def debugLog(any_variable, color: str = "gray", calling_function: str = "") -> None:

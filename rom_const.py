@@ -12,7 +12,7 @@ from romlib.aiconversation import (ROLE_USER, ROLE_SYSTEM, ROLE_ASSISTANT, ROLE_
 
 # ---------------------------------------------------------------------------
 # Load runtime configuration from config.properties of the home folder
-# (~/.MeddPiccChecker, see app_home.py), created at the first start from
+# (~/.myMeddPiccDoctor, see app_home.py), created at the first start from
 # config.properties.template. Folders and files written there are absolute,
 # or relative to the home folder.
 # Falls back to built-in defaults when the file or a key is missing.

@@ -1,11 +1,12 @@
-# CheckAccountPlan & CheckOpportunities
+# myMeddPiccDoctor
 
 AI-powered quality assessment tools for sales account plans and opportunities. These programs analyze Salesforce data exports (Excel), evaluate them against proven sales methodologies, and generate detailed PDF reports with scorecards and recommendations.
 
+- **myMeddPiccDoctor** is the window: choose the analysis and the Excel files, start, follow the progress
 - **checkAccountPlan** evaluates account plans across 5 quality criteria (alignment, clarity, measurability, solution fit, completeness)
 - **checkOpportunities** evaluates opportunities against the MEDDPICC framework, 3WHYs, and close plan execution
 
-Both programs use AI models (Azure OpenAI by default) to perform the evaluation and produce professional PDF reports and CSV summaries.
+The two analyses use AI models (Azure OpenAI by default) to perform the evaluation and produce professional PDF reports and CSV summaries.
 
 ## Table of Contents
 
@@ -14,6 +15,7 @@ Both programs use AI models (Azure OpenAI by default) to perform the evaluation 
 - [Home Folder](#home-folder)
 - [Environment Variables](#environment-variables)
 - [Configuration](#configuration)
+- [The Window](#the-window)
 - [checkAccountPlan](#checkaccountplan)
   - [Input Files](#account-plan-input-files)
   - [Output Files](#account-plan-output-files)
@@ -36,9 +38,11 @@ Both programs use AI models (Azure OpenAI by default) to perform the evaluation 
 
 **Platform support:** Windows, macOS, and Linux. On Windows, pressing `Q` during the main processing loop will gracefully stop execution. On macOS/Linux this feature is unavailable (the key press is simply ignored) but all other functionality works identically.
 
-**Python dependencies** (`requirements.txt`, pinned versions): the AI clients used by `romlib`, `pandas` and `openpyxl` (Excel files), `reportlab` (PDF reports), `tiktoken` (token counting), `json-repair` (repair of malformed JSON answers), `keyboard` (the `Q` key).
+**Python dependencies** (`requirements.txt`, pinned versions): the AI clients used by `romlib`, `pandas` and `openpyxl` (Excel files), `reportlab` (PDF reports), `tiktoken` (token counting), `json-repair` (repair of malformed JSON answers), `keyboard` (the `Q` key), `pyside6-essentials` (the window).
 
 ## Installation
+
+**On Windows without Python:** unzip `myMeddPiccDoctor-<version>-windows-x64.zip` and follow its `READ ME FIRST.txt`. The steps below are only for running the programs from their source.
 
 ### 1. Install Python
 
@@ -81,7 +85,7 @@ sudo apt update && sudo apt install python3 python3-pip python3-venv
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd MeddPiccChecker
+cd myMeddPiccDoctor
 
 # Create a virtual environment (recommended)
 python -m venv venv
@@ -98,7 +102,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 # First start: creates the home folder with its settings, models and sample files
-python checkOpportunities.py --help
+python myMeddPiccDoctor.py
 ```
 
 > **Tip:** Always activate the virtual environment before running the programs. Your terminal prompt will show `(venv)` when it is active.
@@ -109,18 +113,19 @@ The programs read their settings and write everything in one folder, created at 
 
 | Path | Content |
 |------|---------|
-| `MeddPiccChecker.env` | Environment variables (keys and endpoints) |
+| `myMeddPiccDoctor.env` | Environment variables (keys and endpoints) |
 | `config.properties` | Settings, copied from `config.properties.template` |
 | `models/*.models.ini` | The AI models of each provider |
 | `sources/opportunities`, `sources/accountplans` | Excel files to read (they start with the `TEST_*.xlsx` samples) |
 | `reports/opportunities`, `reports/accountplans` | Everything produced: PDF, JSON, CSV, conversations |
-| `logs/MeddPiccChecker.log` | Log file |
+| `logs/myMeddPiccDoctor.log` | Log file |
+| `last_run.properties`, `window.ini` | Written by the window: the settings of its last run, the files chosen |
 
-The folder is the one of `--home <folder>`, else the `MEDDPICCCHECKER_HOME` system variable, else `~/.MeddPiccChecker`. Only the default folder is created when missing: a folder you choose must already exist.
+The folder is the one of `--home <folder>`, else the `MYMEDDPICCDOCTOR_HOME` system variable, else `~/.myMeddPiccDoctor`. Only the default folder is created when missing: a folder you choose must already exist.
 
 ## Environment Variables
 
-Set them in the system or in `MeddPiccChecker.env` in the home folder. In that file:
+Set them in the system or in `myMeddPiccDoctor.env` in the home folder. In that file:
 
 | Line | Meaning |
 |------|---------|
@@ -138,7 +143,9 @@ You only need the variables of the provider you use:
 | `OPENAI_API_KEY` | OpenAI (`openai.models.ini`) |
 | `OLLAMA_API_BASE`, `OLLAMA_API_KEY`, `OLLAMA_FALLBACK_API_BASE` | Ollama (`ollama.models.ini`) |
 
-`MEDDPICCCHECKER_LOG_LEVEL` sets the level of the log file: `none`, `debug`, `info` (default), `warning`, `error`. With `debug` the log also holds the texts sent to the AI and its answers.
+`MYMEDDPICCDOCTOR_LOG_LEVEL` sets the level of the log file: `none`, `debug`, `info` (default), `warning`, `error`. With `debug` the log also holds the texts sent to the AI and its answers.
+
+To see which ones are set and where from (`set (myMeddPiccDoctor.env)`, `set (system)` or `N/A`), never their values: **About…** in the window, or `python checkOpportunities.py --env`.
 
 The `AZURE_GPT4O_*`, `AZURE_GPT5*_*` variables of the previous versions are no longer read.
 
@@ -260,6 +267,22 @@ Scores below `SCORE_THRESHOLD_MID` are shown in **red**.
 
 ---
 
+## The Window
+
+```bash
+python myMeddPiccDoctor.py [--home <folder>]
+```
+
+1. Choose **Opportunities** or **Account plans**: the window lists the Excel files that analysis needs (3 or 6), with the ones of `config.properties` or your last choice.
+2. Choose the files with **Browse…**. Each one is checked at once: file not found, missing columns, no rows. The names of `[header_mapping]` are used.
+3. Choose the **reports folder**. An item that already has a result there is not analysed again, even when its data has changed: to analyse a new export from the start, choose a new folder.
+4. **Start** checks the files again, then runs the analysis. Nothing is sent to the AI while a file has a problem.
+5. **Stop** ends after the item in progress; **Stop now** ends at once and loses its answers.
+
+`config.properties` is never changed: the models, the filters and everything else are read from it. **Defaults** goes back to its files. The settings of the last run are in `last_run.properties` of the home folder: `python checkOpportunities.py -p last_run.properties` repeats it without the window.
+
+---
+
 ## checkAccountPlan
 
 Evaluates the quality and completeness of customer account plans by analyzing strategic priorities, initiatives, actions, partners, use cases, and relationship maps.
@@ -280,6 +303,8 @@ python checkAccountPlan.py -p /path/to/my_config.properties
 |-----------|-------|----------|-------------|
 | `--home` | | No | The home folder (see [Home Folder](#home-folder)) |
 | `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
+| `--stop-file` | | No | Stop before the next item when this file exists (used by the window) |
+| `--env` | | No | Show where each environment variable comes from, never its value, and do nothing else |
 | `--help` | `-h` | No | Show help message |
 
 ### Account Plan Input Files
@@ -423,6 +448,8 @@ python checkOpportunities.py -p /path/to/my_config.properties
 |-----------|-------|----------|-------------|
 | `--home` | | No | The home folder (see [Home Folder](#home-folder)) |
 | `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
+| `--stop-file` | | No | Stop before the next item when this file exists (used by the window) |
+| `--env` | | No | Show where each environment variable comes from, never its value, and do nothing else |
 | `--help` | `-h` | No | Show help message |
 
 ### Opportunity Input Files
@@ -573,7 +600,10 @@ Excel Files (Salesforce Export)
 ## Project Structure
 
 ```
-MeddPiccChecker/
+myMeddPiccDoctor/
+├── myMeddPiccDoctor.py          # The window
+├── app_icon.py                  # The icon of the programs (icons/myMeddPiccDoctor.ico)
+├── source_files.py              # The Excel files of each analysis, their check
 ├── checkAccountPlan.py          # Main program: account plan evaluation
 ├── checkOpportunities.py        # Main program: opportunity evaluation
 ├── checkAccountPlan_PROMPT.py   # AI system prompts for account plans
@@ -597,10 +627,11 @@ MeddPiccChecker/
 ├── rom_printing_utils.py        # Console output with colors
 ├── rom_timer.py                 # Performance timing
 ├── config.properties.template   # Settings template
-├── MeddPiccChecker.TEMPLATE.env # Environment file template
+├── myMeddPiccDoctor.TEMPLATE.env  # Environment file template
 ├── requirements.txt             # Python dependencies
 ├── requirements_build.txt       # Dependencies of the build
-├── build_dist.py                # Builds the distribution (MeddPiccChecker.spec)
+├── build_dist.py                # Builds the distribution (myMeddPiccDoctor.spec)
+├── dist_files/                  # Shipped in the zip: READ ME FIRST.txt, shortcut scripts
 ├── vscode_deploy.py             # Copies the zip and installs the build
 ├── tests/                       # Offline tests
 ├── data/                        # Sample Excel files
@@ -619,10 +650,19 @@ python -m unittest discover -s tests
 
 ```bash
 pip install -r requirements.txt -r requirements_build.txt
-python build_dist.py
+python build_dist.py --no-deploy     # only dist/: nothing copied or installed elsewhere
+python build_dist.py                 # also copies the zip and installs the build
 ```
 
-It creates `dist/MeddPiccChecker`, with `checkOpportunities` and `checkAccountPlan`, and its zip. Then it copies the zip to `MY_VSCODE_ZIP_DIR/MeddPiccChecker` and installs the build in `MY_VSCODE_INSTALL_DIR/MeddPiccChecker`; a variable that is not set skips its step.
+It creates `dist/myMeddPiccDoctor` and its zip, the file to give to others: it runs on a Windows PC without Python. Beside the window (`myMeddPiccDoctor`), `checkOpportunities` and `checkAccountPlan` it holds, from `dist_files`:
+
+- `READ ME FIRST.txt`: installing, writing the key, updating, removing. The programs aren't signed, so Windows may say "Windows protected your PC" the first time.
+- `Create shortcuts.cmd`: unblocks the files (Windows marks those of a downloaded zip), then puts the window in the Start menu and, on request, on the desktop.
+- `Remove shortcuts.cmd`: removes those shortcuts.
+
+The zip never holds your home folder: no key, no settings, no reports. The icon is drawn by `app_icon.py`; after a change run `python app_icon.py`.
+
+Without `--no-deploy` it also copies the zip to `MY_VSCODE_ZIP_DIR/myMeddPiccDoctor` and installs the build in `MY_VSCODE_INSTALL_DIR/myMeddPiccDoctor`; a variable that is not set skips its step.
 
 **Version**: `version.txt`, updated by the pre-commit hook. Enable it once per clone with `git config core.hooksPath .githooks`.
 

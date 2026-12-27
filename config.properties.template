@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
-# Configuration file TEMPLATE for MeddPiccChecker
+# Configuration file TEMPLATE for myMeddPiccDoctor
 # The first start copies it to config.properties of the home folder
-# (~/.MeddPiccChecker): edit that copy, never this file.
+# (~/.myMeddPiccDoctor): edit that copy, never this file.
 # Folders and files are absolute, or relative to the home folder.
 # ---------------------------------------------------------------------------
 

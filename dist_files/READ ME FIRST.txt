@@ -1,0 +1,47 @@
+myMeddPiccDoctor
+================
+
+Checks the quality of sales opportunities (MEDDPICC, 3WHYs, close plan) and of account plans
+exported from Salesforce to Excel, with AI, and writes a PDF report for each one.
+README.md (in this folder) explains everything in full.
+
+Your data goes to the AI service you configure: check that you are allowed to send it there.
+Use at your own risk, with no warranty (see LICENSE).
+
+Needs
+-----
+- Windows 10 or 11, 64 bit. Nothing else to install: Python is included.
+- The key of an AI service. The standard settings use Azure AI Foundry; README.md lists the others.
+
+Install
+-------
+1. Unzip to a folder you can write to, for example
+   %LOCALAPPDATA%\Programs\myMeddPiccDoctor   (not Program Files).
+2. Double-click "Create shortcuts.cmd". It puts myMeddPiccDoctor in the Start menu, and can also
+   put it on the desktop.
+3. Start myMeddPiccDoctor once, then close it: it creates your settings folder,
+   %USERPROFILE%\.myMeddPiccDoctor
+4. In that folder open myMeddPiccDoctor.env with Notepad, and write your endpoint and key after
+   the = of these two lines:
+       AZURE_FOUNDRY_EP=
+       AZURE_FOUNDRY_KEY=
+   Save the file. The key is a secret: never send this file to anyone.
+   Your Azure resource must have the models named in config.properties (AI_MAIN_MODEL and
+   AI_METRIC_MODEL, in the same folder): write there the names of yours if they differ.
+5. Start myMeddPiccDoctor again. "About..." shows which variables are set, never their values. It opens with sample Excel files, ready for a first try
+   (a run is billed by your AI service).
+
+The first time, Windows may say "Windows protected your PC": the programs aren't signed.
+Click "More info", then "Run anyway".
+
+Your settings, reports and logs are in %USERPROFILE%\.myMeddPiccDoctor, not in this folder.
+
+Update
+------
+Close the program, delete this folder, unzip the new version in its place, and run
+"Create shortcuts.cmd" again. Your settings and reports are kept.
+
+Remove
+------
+Double-click "Remove shortcuts.cmd", then delete this folder. To remove your settings, key and
+reports too, delete %USERPROFILE%\.myMeddPiccDoctor.

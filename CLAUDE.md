@@ -5,6 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
+# The window: choose the Excel files, start one of the two pipelines
+python myMeddPiccDoctor.py
+
 # Run the two pipelines (settings: config.properties of the home folder)
 python checkOpportunities.py            # MEDDPICC / 3WHYs opportunity assessment
 python checkAccountPlan.py              # account-plan quality assessment
@@ -16,6 +19,7 @@ python -m unittest discover -s tests
 
 # Build (needs requirements_build.txt); it also DEPLOYS to MY_VSCODE_ZIP_DIR and MY_VSCODE_INSTALL_DIR
 python build_dist.py
+python build_dist.py --no-deploy        # only dist/: the folder and the zip to give to others
 
 # Update the copy of romlib from ../myLocalChat (committed files only)
 python update_romlib.py
@@ -29,13 +33,16 @@ pylint <file>.py
 
 ## Home folder and environment variables
 
-Everything the programs read or write is in the home folder: `--home`, else `MEDDPICCCHECKER_HOME`, else `~/.MeddPiccChecker` (`app_home.py`). It holds `MeddPiccChecker.env`, `config.properties`, `models/*.models.ini`, `sources/`, `reports/` and `logs/`. Entry points call `app_home.start()` **before** importing `rom_const`, which reads the settings at import.
+Everything the programs read or write is in the home folder: `--home`, else `MYMEDDPICCDOCTOR_HOME`, else `~/.myMeddPiccDoctor` (`app_home.py`). It holds `myMeddPiccDoctor.env`, `config.properties`, `models/*.models.ini`, `sources/`, `reports/` and `logs/`. Entry points call `app_home.start()` **before** importing `rom_const`, which reads the settings at import.
 
-A value written in `MeddPiccChecker.env` wins over the system one; an empty line uses the system one. The default models need `AZURE_FOUNDRY_EP` and `AZURE_FOUNDRY_KEY`. See the README for the other providers. Never print the value of these variables.
+A value written in `myMeddPiccDoctor.env` wins over the system one; an empty line uses the system one. The default models need `AZURE_FOUNDRY_EP` and `AZURE_FOUNDRY_KEY`. See the README for the other providers. The mechanism is the one of myLocalChat (`load_env_file()`, `env_source()`). Never print the value of these variables: `env_report()` (`--env`, About… of the window) says only where each one comes from. Before a commit check that no key, endpoint or personal data is in it.
 
 ## Architecture
 
 Two parallel, near-identical pipelines (`checkOpportunities.py` ≈ 1300 lines, `checkAccountPlan.py`) share the same supporting infrastructure. Understanding one transfers to the other. The flow per item: parse Excel → build domain object → optionally call AI → post-process JSON → render PDF → append to summary CSV.
+
+### The window: `myMeddPiccDoctor.py` and `source_files.py`
+The window (PySide6) never imports a pipeline: it starts it as a separate process with `-p <home>/last_run.properties` (a copy of `config.properties` with the files chosen) and `--stop-file`. It follows the run by reading the printed lines `Opportunity n/m:`, `Processing Account n/m:`, `This run exchanged ... About USD` and `(AI-processed: ...)`: when you change one of them, change the regular expressions of the window too. `source_files.py` lists the columns each `parse_*()` function reads; `tests/test_gui.py` fails when the two differ.
 
 ### Entry points run at import time
 `checkOpportunities.py` / `checkAccountPlan.py` have **no `main()` and no `if __name__` guard**. The argument parsing, file parsing, and the big processing loop all execute at module top level. The `-p/--properties` flag calls `rc.reload_config()` and then **manually re-binds** the module-level `SOURCE_DIR`, `REPORT_DIR` etc. globals (config values captured at import are stale after reload — this re-bind is why). When adding a new config-derived global, remember to re-bind it in that argument-handling block too.
@@ -74,7 +81,7 @@ Runs are resumable by design: if the `TotalJson-<model>.json` for an item alread
 - `file_utils.py` — Excel reading/cleaning, header remapping, `get_qualified_filename()` (the `{Name}-{Code}-{kind}-{model}.{ext}` convention for every output).
 - `json_utils.py` / `json_opportunity_utils.py` — JSON validation, fence stripping, `json-repair`-based fixing of malformed AI output, and score recomputation.
 - `data_utils.py` — null/`nan`/`N/A` cleaning and empty-JSON generation.
-- `rom_printing_utils.py` — colored console output (`printColor`) and `debugLog` (written to the log file of the home folder with `MEDDPICCCHECKER_LOG_LEVEL=debug`).
+- `rom_printing_utils.py` — colored console output (`printColor`) and `debugLog` (written to the log file of the home folder with `MYMEDDPICCDOCTOR_LOG_LEVEL=debug`).
 
 ## Platform notes
 Primary dev/run environment is Windows. The "press Q to quit the loop" feature uses `msvcrt` and is Windows-only (silently no-ops elsewhere). Output PDFs are written under nested `geo/region/pod` folders derived from the opportunity's area-of-account fields.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # ------------------------------------------------------------------------------
 # File:          .githooks/pre-commit
-# Project:       MeddPiccChecker
+# Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo
 # Copyright (c) 2024-2026 Antonio Romeo
 # License:       MIT - see LICENSE.TXT in the project root

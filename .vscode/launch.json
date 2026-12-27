@@ -6,6 +6,13 @@
     "configurations": [
 
         {
+            "name": "WINDOW (myMeddPiccDoctor)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "myMeddPiccDoctor.py",
+            "console": "integratedTerminal"
+        },
+        {
             "name": "OPPORTUNITIES (TEST)",
             "type": "debugpy",
             "request": "launch",

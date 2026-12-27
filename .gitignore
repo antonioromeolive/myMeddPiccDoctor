@@ -34,3 +34,16 @@ samples/*
 debug.log
 PERSONAL.properties
 MeddPiccChecker.env
+myMeddPiccDoctor.env
+
+# Secrets - never commit (the variables files hold the keys in clear: only the template, without values)
+*.env
+.env.*
+!*.TEMPLATE.env
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.json
+*.conv.txt
+window.ini

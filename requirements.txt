@@ -11,3 +11,5 @@ ollama==0.6.3
 httpx==0.28.1
 prompt-toolkit==3.0.53
 tiktoken==0.14.0
+# the window (myMeddPiccDoctor.py)
+pyside6-essentials==6.12.0

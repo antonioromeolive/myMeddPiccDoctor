@@ -562,7 +562,9 @@ def showHelp() -> None:
     -p, --properties <file>         Use an alternative properties file
                                     (default: config.properties of the home folder).
         --home <folder>             The home folder: settings, models, sources, reports, logs
-                                    (default: MEDDPICCCHECKER_HOME, else ~/.MeddPiccChecker).
+                                    (default: MYMEDDPICCDOCTOR_HOME, else ~/.myMeddPiccDoctor).
+        --stop-file <file>          Stop before the next item when this file exists.
+        --env                       Show where each environment variable comes from, never its value.
 
     """)
     return
@@ -577,7 +579,7 @@ argumentList: list[str] = sys.argv[1:]
 # Options
 options = "hp:"
 # Long options
-long_options: list[str] = ["help", "properties=", "home="]
+long_options: list[str] = ["help", "properties=", "home=", "stop-file=", "env"]
 
 try:
     printColor("Parsing command line arguments....\n" + str(argumentList), "gray")
@@ -589,8 +591,11 @@ try:
         if currentArgument in ("-h", "--help"):
             showHelp()
             os._exit(0)
-        elif currentArgument == "--home":
-            pass        # already used by app_home.start()
+        elif currentArgument == "--env":
+            app_home.print_env_report()
+            sys.exit(0)
+        elif currentArgument in ("--home", "--stop-file"):
+            pass        # read by app_home
         elif currentArgument in ("-p", "--properties"):
             if not os.path.isfile(currentValue):
                 currentValue = app_home.resolve_home_path(currentValue)     # not in the current folder: in the home
@@ -815,6 +820,9 @@ ai_processing_total_time:float = 0.0  # Cumulative AI processing wall-time (seco
 ACCOUNT_FILTER_LIST:list[str] = [] #if not empty, only process these accounts (by name or code)
 
 for the_account_code, the_account in accounts_dict.items():
+    if app_home.stop_requested():
+        printColor("Stop requested. Exiting...", "red")
+        break
     
     the_account_name: str = the_account.get_account_name()
     

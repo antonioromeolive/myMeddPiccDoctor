@@ -427,7 +427,9 @@ def showHelp() -> None:
     -p, --properties <file>         Use an alternative properties file
                                     (default: config.properties of the home folder).
         --home <folder>             The home folder: settings, models, sources, reports, logs
-                                    (default: MEDDPICCCHECKER_HOME, else ~/.MeddPiccChecker).
+                                    (default: MYMEDDPICCDOCTOR_HOME, else ~/.myMeddPiccDoctor).
+        --stop-file <file>          Stop before the next item when this file exists.
+        --env                       Show where each environment variable comes from, never its value.
 
     """)
     return
@@ -442,7 +444,7 @@ argumentList: list[str] = sys.argv[1:]
 # Options
 options = "hp:"
 # Long options
-long_options: list[str] = ["help", "properties=", "home="]
+long_options: list[str] = ["help", "properties=", "home=", "stop-file=", "env"]
 
 
 try:
@@ -455,8 +457,11 @@ try:
         if currentArgument in ("-h", "--help"):
             showHelp()
             os._exit(0)
-        elif currentArgument == "--home":
-            pass        # already used by app_home.start()
+        elif currentArgument == "--env":
+            app_home.print_env_report()
+            sys.exit(0)
+        elif currentArgument in ("--home", "--stop-file"):
+            pass        # read by app_home
         elif currentArgument in ("-p", "--properties"):
             if not os.path.isfile(currentValue):
                 currentValue = app_home.resolve_home_path(currentValue)     # not in the current folder: in the home
@@ -615,6 +620,9 @@ if GEO_FILTER_LIST or REGION_FILTER_LIST or POD_FILTER_LIST:
 
 start_timer("1.6 Processing Opportunities LOOP")
 for the_opp_code, the_opportunity in opportunity_dict.items():
+    if app_home.stop_requested():
+        printColor("Stop requested. Exiting...", "red")
+        break
     print("\n")
     start_timer("1.6.1 Processing Single Opportunity")
     current_opportunity_number += 1

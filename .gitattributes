@@ -1,3 +1,5 @@
 # git hooks must keep LF line endings
 .githooks/* text eol=lf
 version.txt text eol=lf
+# read by Windows programs: CRLF on every computer
+dist_files/* text eol=crlf

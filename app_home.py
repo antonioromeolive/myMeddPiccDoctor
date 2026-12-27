@@ -3,10 +3,10 @@
 # Author:  Antonio Romeo
 # ---------------------------------------------------------------------------
 """
-app_home.py - the home folder of the programs: ~/.MeddPiccChecker, the only place where they write.
+app_home.py - the home folder of the programs: ~/.myMeddPiccDoctor, the only place where they write.
 
-The folder is --home <folder>, else the MEDDPICCCHECKER_HOME variable, else ~/.MeddPiccChecker:
-    MeddPiccChecker.env   the environment variables (an empty line = the value of the system)
+The folder is --home <folder>, else the MYMEDDPICCDOCTOR_HOME variable, else ~/.myMeddPiccDoctor:
+    myMeddPiccDoctor.env  the environment variables (an empty line = the value of the system)
     config.properties     the settings, copied from config.properties.template
     models/               the AI models (<provider>.models.ini, see romlib.aimodel)
     sources/              the Excel files read
@@ -28,11 +28,13 @@ from romlib.console import env_refs, rom_logging, rom_platform
 from romlib.console import rom_messages as rm
 from romlib.console.rom_printing_utils import printColor
 
+import vscode_deploy
+
 logger = logging.getLogger(__name__)
 
-APP_NAME: str              = "MeddPiccChecker"
-HOME_ENV_VAR: str          = "MEDDPICCCHECKER_HOME"
-LOG_LEVEL_ENV_VAR: str     = "MEDDPICCCHECKER_LOG_LEVEL"          # level of the log file: none, debug, info, warning, error
+APP_NAME: str              = "myMeddPiccDoctor"
+HOME_ENV_VAR: str          = "MYMEDDPICCDOCTOR_HOME"
+LOG_LEVEL_ENV_VAR: str     = "MYMEDDPICCDOCTOR_LOG_LEVEL"          # level of the log file: none, debug, info, warning, error
 ENV_FILE_NAME: str         = APP_NAME + ".env"
 ENV_TEMPLATE_NAME: str     = APP_NAME + ".TEMPLATE.env"
 CONFIG_FILE_NAME: str      = "config.properties"
@@ -52,18 +54,32 @@ WRITTEN_FOLDERS: tuple[str, ...] = (os.path.join("reports", "opportunities"), os
 ENV_FILE_SETTING     = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)[ \t]*=(.*)")
 ENV_FILE_LISTED      = re.compile(r"(?m)^[# \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=")   # also a commented out line
 MODELS_FILE_VARIABLE = re.compile(r"(?m)^[A-Za-z0-9_.]+[ \t]*=[ \t]*\$([A-Za-z_][A-Za-z0-9_]*)")
+_env_file_names: set[str] = set()       # the variables whose value comes from the variables file (env_source())
 
 
 # --- where the home is -------------------------------------------------------------------------------------------------
 
-def _home_argument() -> str:
-    """ the folder of --home <folder> / --home=<folder> in the command line, "" without it """
+def _argument(option: str) -> str:
+    """ the value of <option> <value> / <option>=<value> in the command line, "" without it """
     result: str = ""
     for i, argument in enumerate(sys.argv):
-        if argument == "--home" and i + 1 < len(sys.argv):
+        if argument == option and i + 1 < len(sys.argv):
             result = sys.argv[i + 1]
-        elif argument.startswith("--home="):
+        elif argument.startswith(option + "="):
             result = argument.split("=", 1)[1]
+    return result
+
+
+def _home_argument() -> str:
+    """ the folder of --home, "" without it """
+    result: str = _argument("--home")
+    return result
+
+
+def stop_requested() -> bool:
+    """ the file of --stop-file exists: the window (myMeddPiccDoctor.py) asks to stop before the next item """
+    stop_file: str = _argument("--stop-file")
+    result: bool = stop_file != "" and os.path.exists(stop_file)
     return result
 
 
@@ -164,6 +180,7 @@ def env_file_value(name: str, values: dict[str, str]) -> str:
 def load_env_file(env_file: str) -> None:
     """ Sets the variables written in the file: a value there wins over the system, an empty one leaves the system's.
     The messages name the line or the variable, never what is written after the =: it may be a key. """
+    _env_file_names.clear()
     lines: list[str] = []
     try:
         with open(env_file, encoding="utf-8-sig") as env:
@@ -190,6 +207,17 @@ def load_env_file(env_file: str) -> None:
                                "Set that variable, or correct the line (a value that really starts with $ is written $$)")
     for name, value in resolved.items():
         os.environ[name] = value
+        _env_file_names.add(name)
+
+
+def env_source(name: str) -> str:
+    """ where the value of a variable comes from: "file" (myMeddPiccDoctor.env), "system", "" when it has none """
+    result: str = ""
+    if name in _env_file_names:
+        result = "file"
+    elif os.environ.get(name):
+        result = "system"
+    return result
 
 
 def env_variables_in_use() -> list[str]:
@@ -204,6 +232,28 @@ def env_variables_in_use() -> list[str]:
         logger.debug("A models file not read for its variables", exc_info=True)
     result: list[str] = sorted(names)
     return result
+
+
+def env_report() -> list[tuple[str, str]]:
+    """ (variable, where its value comes from, N/A without one) of every variable the programs read, after start().
+    Never a value, not even of an endpoint: --env prints it and the window shows it """
+    names: list[str] = [HOME_ENV_VAR, LOG_LEVEL_ENV_VAR]
+    names += env_variables_in_use()
+    if not IS_DISTRIBUTION:         # a distribution is not built
+        names += [vscode_deploy.ZIP_DIR_ENV_VAR, vscode_deploy.INSTALL_DIR_ENV_VAR]
+    texts: dict[str, str] = {"file": f"set ({ENV_FILE_NAME})", "system": "set (system)", "": "N/A"}
+    result: list[tuple[str, str]] = []
+    for name in names:
+        result.append((name, texts[env_source(name)]))
+    return result
+
+
+def print_env_report() -> None:
+    """ what --env prints """
+    print(f"Variables: a value written in {os.path.join(home_directory(), ENV_FILE_NAME)} wins, "
+          "an empty line uses the system's value")
+    for name, source in env_report():
+        print(f"  {name:<30} = {source}")
 
 
 def update_env_file(template: str, env_file: str, names_in_use: list[str]) -> None:
@@ -307,6 +357,8 @@ def start() -> None:
         rm.critical(logger, "CFG-003", "The home folder cannot be used: the program stops", error)
         sys.exit(1)
     home = home_directory()
+    if sys.stdout is not None and not sys.stdout.isatty():      # read by the window: a line is sent as soon as it is written
+        sys.stdout.reconfigure(line_buffering=True)
     if IS_DISTRIBUTION:       # the encodings of tiktoken come with the distribution: no download
         os.environ.setdefault("TIKTOKEN_CACHE_DIR", os.path.join(PROGRAM_DIRECTORY, "tiktoken_cache"))
     if not os.path.isdir(home):

@@ -24,7 +24,7 @@ class HomeCase(unittest.TestCase):
         self.home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
         self.variables = {"AZURE_FOUNDRY_KEY": SECRET, "AZURE_FOUNDRY_EP": "https://example.invalid/",
-                          "MEDDPICCCHECKER_HOME": self.home, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+                          "MYMEDDPICCDOCTOR_HOME": self.home, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         for name in SYSTEM_VARIABLES:
             if os.getenv(name):
                 self.variables[name] = os.getenv(name)
@@ -52,7 +52,7 @@ class HomeTest(HomeCase):
 
     def test_new_home_is_complete_and_second_start_changes_nothing(self):
         self.start()
-        for name in ("MeddPiccChecker.env", "config.properties", "models/azure.models.ini", "elecar_logo.png",
+        for name in ("myMeddPiccDoctor.env", "config.properties", "models/azure.models.ini", "elecar_logo.png",
                      "sources/opportunities/TEST_OPPORTUNITIES.xlsx", "sources/accountplans/TEST_ACTIONS.xlsx",
                      "reports/opportunities", "reports/accountplans", "logs"):
             self.assertTrue(os.path.exists(os.path.join(self.home, name)), name)
@@ -67,11 +67,11 @@ class HomeTest(HomeCase):
 
     def test_env_file_of_a_new_home(self):
         self.start()
-        self.assertNotIn(SECRET, self.home_text("MeddPiccChecker.env"))
-        self.assertNotIn("Added by", self.home_text("MeddPiccChecker.env"))     # the template lists every name in use
+        self.assertNotIn(SECRET, self.home_text("myMeddPiccDoctor.env"))
+        self.assertNotIn("Added by", self.home_text("myMeddPiccDoctor.env"))     # the template lists every name in use
 
     def test_missing_given_home_stops(self):
-        self.variables["MEDDPICCCHECKER_HOME"] = os.path.join(self.home, "missing")
+        self.variables["MYMEDDPICCDOCTOR_HOME"] = os.path.join(self.home, "missing")
         self.start(expected=1)
         self.assertFalse(os.path.exists(os.path.join(self.home, "missing")))
 
@@ -92,7 +92,7 @@ class EnvFileTest(HomeCase):
     SHOW = "import os\nfor x in 'ABCDEFX': print('VALUE', x, os.getenv('T_' + x))\n"
 
     def write_env(self, text: str) -> None:
-        Path(self.home, "MeddPiccChecker.env").write_text(text, encoding="utf-8-sig")
+        Path(self.home, "myMeddPiccDoctor.env").write_text(text, encoding="utf-8-sig")
 
     def test_which_value_wins(self):
         self.variables.update({"T_A": "system", "T_B": "system", "T_D": "system"})
@@ -100,8 +100,21 @@ class EnvFileTest(HomeCase):
         found = [line.split()[2] for line in self.start(self.SHOW).splitlines() if line.startswith("VALUE")]
         self.assertEqual(found, ["file", "system", "file", "system", "$x", "q", "None"])
 
+    def test_report_says_where_from_and_no_value(self):
+        self.write_env("AZURE_FOUNDRY_EP=https://private.invalid/\nAZURE_FOUNDRY_KEY=\n")
+        for program in ("checkOpportunities.py", "checkAccountPlan.py"):
+            done = subprocess.run([sys.executable, program, "--env"], cwd=ROOT, capture_output=True, text=True,
+                                  encoding="utf-8", env=self.variables, check=False)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertRegex(done.stdout, r"AZURE_FOUNDRY_EP += set \(myMeddPiccDoctor.env\)")
+            self.assertRegex(done.stdout, r"AZURE_FOUNDRY_KEY += set \(system\)")
+            self.assertRegex(done.stdout, r"OPENAI_API_KEY += N/A")
+            self.assertNotIn(SECRET, done.stdout + done.stderr)
+            self.assertNotIn("private.invalid", done.stdout + done.stderr)
+            self.assertNotIn("Opportunity 1/", done.stdout)
+
     def test_loop_and_bad_line_show_no_value(self):
-        self.write_env(f"T_X=$T_Y\nT_Y=$T_X\n{SECRET}\nMEDDPICCCHECKER_HOME=elsewhere\n")
+        self.write_env(f"T_X=$T_Y\nT_Y=$T_X\n{SECRET}\nMYMEDDPICCDOCTOR_HOME=elsewhere\n")
         out = self.start(self.SHOW + "print('HOME', app_home.home_directory())\n")      # start() checks SECRET is not shown
         self.assertIn("VALUE X None", out)
         self.assertIn("HOME " + self.home, out)
@@ -173,7 +186,7 @@ def answer(self, messages, oai_streaming_mode=False, print_output=True, output_f
     return result
 aimodel.AIModelAzure.get_answer_from_messages = answer
 program = sys.argv[1]
-sys.argv = [program]
+sys.argv = sys.argv[1:]
 runpy.run_path(program, run_name="__main__")
 '''
 
