@@ -2,7 +2,7 @@
 # File:          source_files.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo
-# Version:       2.0.17
+# Version:       2.1.20
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
@@ -15,7 +15,7 @@ source_files.py - the two analyses and the Excel files each one reads, for the w
   are those of config.properties and of rom_const. A column added to a parse_*() function is added here too
   (tests/test_gui.py compares the two lists).
 - check_file(): can the program read this file? Asked before the AI is paid.
-- write_run_settings(): config.properties with the files chosen in the window, for the -p option of the programs.
+- write_run_settings(): config.properties with the files and models chosen in the window, for the -p option of the programs.
 Nothing here uses Qt.
 """
 import csv
@@ -118,12 +118,16 @@ def check_file(path: str, source: SourceFile, strips_headers: bool, header_mappi
     return result
 
 
-def write_run_settings(settings_file: str, run_file: str, analysis: Analysis, paths: dict[str, str]) -> None:
-    """ copies the settings to run_file with other values for some keys of the analysis: setting -> full path. The
-    settings file is only read. A % is doubled: rom_const reads the values with configparser """
+def write_run_settings(settings_file: str, run_file: str, analysis: Analysis, paths: dict[str, str],
+                       values: "dict[str, str] | None" = None) -> None:
+    """ copies the settings to run_file with other values for some keys of the analysis: paths = setting -> full path,
+    values = setting -> value (the AI models). The settings file is only read. A % is doubled: rom_const reads the
+    values with configparser """
     lines = ini.read_file(settings_file, ini.PROPERTIES)
     for setting, path in paths.items():
         lines.set(analysis.section, setting, os.path.abspath(path).replace("%", "%%"))
+    for setting, value in (values or {}).items():
+        lines.set(analysis.section, setting, value.replace("%", "%%"))
     ini.write_file(run_file, lines)
 
 

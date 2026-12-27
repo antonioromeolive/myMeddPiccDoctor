@@ -13,6 +13,8 @@ python checkOpportunities.py            # MEDDPICC / 3WHYs opportunity assessmen
 python checkAccountPlan.py              # account-plan quality assessment
 python checkOpportunities.py -p other.properties   # use an alternative config
 python checkOpportunities.py --home <folder>       # another home folder (it must exist)
+python checkOpportunities.py --main-provider ollama --main-model qwen3.5:4b   # other models (also --metric-*, --*-reasoning)
+python checkOpportunities.py --list-models         # the models that can be used now
 
 # Tests: offline, the AI is replaced, temporary home folders
 python -m unittest discover -s tests
@@ -52,7 +54,11 @@ A value written in `myMeddPiccDoctor.env` wins over the system one; an empty lin
 Two parallel, near-identical pipelines (`checkOpportunities.py` ≈ 1300 lines, `checkAccountPlan.py`) share the same supporting infrastructure. Understanding one transfers to the other. The flow per item: parse Excel → build domain object → optionally call AI → post-process JSON → render PDF → append to summary CSV.
 
 ### The window: `myMeddPiccDoctor.py` and `source_files.py`
-The window (PySide6) never imports a pipeline: it starts it as a separate process with `-p <home>/last_run.properties` (a copy of `config.properties` with the files chosen) and `--stop-file`. It follows the run by reading the printed lines `Opportunity n/m:`, `Processing Account n/m:`, `This run exchanged ... About USD` and `(AI-processed: ...)`: when you change one of them, change the regular expressions of the window too. `source_files.py` lists the columns each `parse_*()` function reads; `tests/test_gui.py` fails when the two differ.
+The window (PySide6) never imports a pipeline: it starts it as a separate process with `-p <home>/last_run.properties` (a copy of `config.properties` with the files chosen) and `--stop-file`. It follows the run by reading the printed lines `Opportunity n/m:`, `Processing Account n/m:`, `This run exchanged ... About USD` and `(AI-processed: ...)`: when you change one of them, change the regular expressions of the window too. The two models chosen in it are written in `last_run.properties` too.
+
+`ai_models_gui.py` has the lists of the models (`ModelChoice`) and the dialog **Providers and models…** (`ProvidersDialog`), the counterpart of Settings > Providers of myLocalChat, but here each change is written at once with the functions of `romlib.aimodel`. Whatever may ask an Ollama server runs in `Behind`, never in the thread of the window. It shows no value of a variable, not even of an endpoint.
+
+`source_files.py` lists the columns each `parse_*()` function reads; `tests/test_gui.py` fails when the two differ.
 
 ### Entry points run at import time
 `checkOpportunities.py` / `checkAccountPlan.py` have **no `main()` and no `if __name__` guard**. The argument parsing, file parsing, and the big processing loop all execute at module top level. The `-p/--properties` flag calls `rc.reload_config()` and then **manually re-binds** the module-level `SOURCE_DIR`, `REPORT_DIR` etc. globals (config values captured at import are stale after reload — this re-bind is why). When adding a new config-derived global, remember to re-bind it in that argument-handling block too.
@@ -64,7 +70,8 @@ All runtime config + every constant lives here. Config values are read from `con
 `romlib/` holds the packages `aimodel`, `aiconversation` and `ini` of the myLocalChat project. **Never edit it here**: change it in myLocalChat, commit there, then run `update_romlib.py`. `romlib/SOURCE.txt` records the commit copied.
 
 `ai_access.py` is the only place where the programs create and call models:
-- `create_model(section, use, response_tokens)` reads `AI_MAIN_*` / `AI_METRIC_*` (`PROVIDER`, `MODEL`, `REASONING`) of the section and raises `AIConfigurationError` when the model cannot be used. There is no fallback model.
+- `create_model(section, use, response_tokens)` reads `AI_MAIN_*` / `AI_METRIC_*` (`PROVIDER`, `MODEL`, `REASONING`) of the section and raises `AIConfigurationError` when the model cannot be used. There is no fallback model. The options `--main-*` / `--metric-*` (`rom_const.AI_OPTIONS`) win over the properties file, also after `reload_config()`.
+- `usable_models()`, `read_provider()` and `test_model()` serve the window and `--list-models`; with Ollama on they ask its server.
 - `ask(model, conversation, output_format)` makes the main call and returns `""` without an answer.
 - `ask_metric(section, system_prompt, text)` makes a metric call and raises `AIAnswerError` without an answer, so that a failure is never cached as an answer.
 

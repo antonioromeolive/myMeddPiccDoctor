@@ -2,7 +2,7 @@
 # File:          rom_const.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo
-# Version:       2.0.18
+# Version:       2.1.20
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
@@ -24,6 +24,11 @@ from romlib.aiconversation import (ROLE_USER, ROLE_SYSTEM, ROLE_ASSISTANT, ROLE_
 _CONFIG_FILE = app_home.config_file()
 # the model and the reasoning effort used without the keys AI_MAIN_* / AI_METRIC_*
 AI_DEFAULTS: dict[str, tuple[str, str]] = {"AI_MAIN": ("gpt-6.2-sol", "high"), "AI_METRIC": ("gpt-6-luna", "low")}
+# the command line options that replace a model setting, in every section -> the setting
+AI_OPTIONS: dict[str, str] = {"--main-provider": "AI_MAIN_PROVIDER", "--main-model": "AI_MAIN_MODEL",
+                              "--main-reasoning": "AI_MAIN_REASONING", "--metric-provider": "AI_METRIC_PROVIDER",
+                              "--metric-model": "AI_METRIC_MODEL", "--metric-reasoning": "AI_METRIC_REASONING"}
+_ai_option_values: dict[str, str] = {}      # setting -> the value of its option; reload_config() keeps them
 _cfg = configparser.ConfigParser()
 _cfg.read(_CONFIG_FILE, encoding="utf-8")
 
@@ -35,11 +40,28 @@ def _get_path(section: str, key: str, default: str) -> str:
     result: str = app_home.resolve_home_path(_get(section, key, default))
     return result
 
+def set_ai_option(option: str, value: str) -> None:
+    """An option of AI_OPTIONS given on the command line: it wins over the properties file."""
+    _ai_option_values[AI_OPTIONS[option]] = value.strip()
+
+def has_ai_option(use: str) -> bool:
+    """An option of the command line changes the model of this use ("AI_MAIN" or "AI_METRIC")."""
+    result: bool = False
+    for setting, value in _ai_option_values.items():
+        result = result or (value != "" and setting.startswith(use + "_"))
+    return result
+
+def _get_ai(section: str, setting: str, default: str) -> str:
+    """A model setting: its command line option, else the properties file."""
+    result: str = _ai_option_values.get(setting, "") or _get(section, setting, default)
+    return result
+
 def ai_settings(section: str, use: str) -> tuple[str, str, str]:
     """(provider, model, reasoning effort) of a section, use = "AI_MAIN" or "AI_METRIC"."""
     model, reasoning = AI_DEFAULTS[use]
-    result: tuple[str, str, str] = (_get(section, use + "_PROVIDER", "azure"), _get(section, use + "_MODEL", model),
-                                    _get(section, use + "_REASONING", reasoning).lower())
+    result: tuple[str, str, str] = (_get_ai(section, use + "_PROVIDER", "azure").lower(),
+                                    _get_ai(section, use + "_MODEL", model),
+                                    _get_ai(section, use + "_REASONING", reasoning).lower())
     return result
 
 def old_ai_keys(section: str) -> list[str]:

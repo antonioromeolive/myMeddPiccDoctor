@@ -2,7 +2,7 @@
 
 AI-powered quality assessment tools for sales account plans and opportunities. These programs analyze Salesforce data exports (Excel), evaluate them against proven sales methodologies, and generate detailed PDF reports with scorecards and recommendations.
 
-- **myMeddPiccDoctor** is the window: choose the analysis and the Excel files, start, follow the progress
+- **myMeddPiccDoctor** is the window: choose the analysis, the Excel files and the AI models, start, follow the progress
 - **checkAccountPlan** evaluates account plans across 5 quality criteria (alignment, clarity, measurability, solution fit, completeness)
 - **checkOpportunities** evaluates opportunities against the MEDDPICC framework, 3WHYs, and close plan execution
 
@@ -119,7 +119,7 @@ The programs read their settings and write everything in one folder, created at 
 | `sources/opportunities`, `sources/accountplans` | Excel files to read (they start with the `TEST_*.xlsx` samples) |
 | `reports/opportunities`, `reports/accountplans` | Everything produced: PDF, JSON, CSV, conversations |
 | `logs/myMeddPiccDoctor.log` | Log file |
-| `last_run.properties`, `window.ini` | Written by the window: the settings of its last run, the files chosen |
+| `last_run.properties`, `window.ini` | Written by the window: the settings of its last run, the files and models chosen |
 
 The folder is the one of `--home <folder>`, else the `MYMEDDPICCDOCTOR_HOME` system variable, else `~/.myMeddPiccDoctor`. Only the default folder is created when missing: a folder you choose must already exist.
 
@@ -243,7 +243,27 @@ Defaults of both programs: `gpt-6.2-sol` with `high` and `gpt-6-luna` with `low`
 
 The `USE_AI_MAIN_VERSION` and `USE_AI_METRIC_VERSION` settings of the previous versions mean nothing now: replace them with the `AI_*` ones.
 
+They can be chosen in three places; the first one that gives a model wins:
+
+1. **Command line**, for one run: `--main-provider`, `--main-model`, `--main-reasoning`, `--metric-provider`, `--metric-model`, `--metric-reasoning`. Each one replaces only its own setting: a model of another provider needs both `--main-provider` and `--main-model`.
+2. **The window**: the lists of **AI models**, remembered for each analysis.
+3. **`config.properties`**: the settings above.
+
+```bash
+python checkOpportunities.py --list-models
+python checkOpportunities.py --main-provider claude --main-model <model> --metric-provider ollama --metric-model qwen3.5:4b --metric-reasoning none
+```
+
+#### Ollama
+
+1. Turn the provider on: **Providers and models…** in the window, `ollama`, **Use this provider** (or `enabled = true` in `[provider]` of `models/ollama.models.ini`). It is off at first: its server is never asked.
+2. The models installed on the server are found by themselves. The server is `OLLAMA_API_BASE`, or `http://localhost:11434` without it.
+
+With a local model the data stays on your computer and costs nothing. A model whose name ends with `cloud` runs on ollama.com: your data goes there, and it may be billed. The context of a local model is at most 32,768 tokens: a yellow line in the output tells when an item is too large for it.
+
 #### Adding a new model
+
+In the window: **Providers and models…**, choose the provider, **Add model…**, then **Test**. Or by hand:
 
 1. In the home folder, open `models/<provider>.models.ini` and add a section for the model: copy the TEMPLATE at the end of the file. A section lists only what differs from `[defaults]`.
 2. Set `enabled = true` in the section. No code to write.
@@ -275,11 +295,16 @@ python myMeddPiccDoctor.py [--home <folder>]
 
 1. Choose **Opportunities** or **Account plans**: the window lists the Excel files that analysis needs (3 or 6), with the ones of `config.properties` or your last choice.
 2. Choose the files with **Browse…**. Each one is checked at once: file not found, missing columns, no rows. The names of `[header_mapping]` are used.
-3. Choose the **reports folder**. An item that already has a result there is not analysed again, even when its data has changed: to analyse a new export from the start, choose a new folder.
-4. **Start** checks the files again, then runs the analysis. Nothing is sent to the AI while a file has a problem.
-5. **Stop** ends after the item in progress; **Stop now** ends at once and loses its answers.
+3. Choose the two **AI models**, each with its provider and reasoning effort: the one of the assessment and the one of the Yes/No questions. Only the models that can be used now are listed; **Refresh** looks for them again, for example after starting Ollama.
+4. Choose the **reports folder**. An item that already has a result of the same assessment model there is not analysed again, even when its data or the model of the questions has changed: to analyse from the start, choose a new folder. For opportunities, the answers to the Yes/No questions saved there are used again also with another assessment model.
+5. **Start** checks the files again, then runs the analysis. Nothing is sent to the AI while a file has a problem.
+6. **Stop** ends after the item in progress; **Stop now** ends at once and loses its answers.
 
-`config.properties` is never changed: the models, the filters and everything else are read from it. **Defaults** goes back to its files. The settings of the last run are in `last_run.properties` of the home folder: `python checkOpportunities.py -p last_run.properties` repeats it without the window.
+**Providers and models…** manages the providers (Azure, Claude, OpenAI, Ollama and the ones you add) and the files of the `models` folder: turn a provider or a model on or off, add or remove one, change the defaults of its models, test a model with one short request. Every change is written at once. Keys and endpoints are given as the name of a variable (`$NAME`), never as a value.
+
+The window takes the same `--main-*` and `--metric-*` options as the programs: they choose its models for that start only.
+
+`config.properties` is never changed: the filters and everything else are read from it. **Defaults** goes back to its files and models. The settings of the last run are in `last_run.properties` of the home folder: `python checkOpportunities.py -p last_run.properties` repeats it without the window.
 
 ---
 
@@ -305,6 +330,9 @@ python checkAccountPlan.py -p /path/to/my_config.properties
 | `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
 | `--stop-file` | | No | Stop before the next item when this file exists (used by the window) |
 | `--env` | | No | Show where each environment variable comes from, never its value, and do nothing else |
+| `--main-provider`, `--main-model`, `--main-reasoning` | | No | The model of the main assessment, instead of `AI_MAIN_*` (see [AI Models](#ai-models)) |
+| `--metric-provider`, `--metric-model`, `--metric-reasoning` | | No | The model of the Yes/No questions, instead of `AI_METRIC_*` |
+| `--list-models` | | No | List the models that can be used now with their reasoning efforts, and do nothing else |
 | `--help` | `-h` | No | Show help message |
 
 ### Account Plan Input Files
@@ -450,6 +478,9 @@ python checkOpportunities.py -p /path/to/my_config.properties
 | `--properties` | `-p` | No | An alternative properties file, looked for in the current folder, then in the home folder (default: `config.properties` of the home folder) |
 | `--stop-file` | | No | Stop before the next item when this file exists (used by the window) |
 | `--env` | | No | Show where each environment variable comes from, never its value, and do nothing else |
+| `--main-provider`, `--main-model`, `--main-reasoning` | | No | The model of the main assessment, instead of `AI_MAIN_*` (see [AI Models](#ai-models)) |
+| `--metric-provider`, `--metric-model`, `--metric-reasoning` | | No | The model of the Yes/No questions, instead of `AI_METRIC_*` |
+| `--list-models` | | No | List the models that can be used now with their reasoning efforts, and do nothing else |
 | `--help` | `-h` | No | Show help message |
 
 ### Opportunity Input Files
@@ -603,6 +634,7 @@ Excel Files (Salesforce Export)
 myMeddPiccDoctor/
 ├── myMeddPiccDoctor.py          # The window
 ├── app_icon.py                  # The icon of the programs (icons/myMeddPiccDoctor.ico)
+├── ai_models_gui.py             # The AI models in the window: the two lists, Providers and models…
 ├── source_files.py              # The Excel files of each analysis, their check
 ├── checkAccountPlan.py          # Main program: account plan evaluation
 ├── checkOpportunities.py        # Main program: opportunity evaluation

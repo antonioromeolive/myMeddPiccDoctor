@@ -2,20 +2,21 @@
 # File:          myMeddPiccDoctor.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo
-# Version:       2.0.17
+# Version:       2.1.20
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
 # SPDX-License-Identifier: MIT
 # ------------------------------------------------------------------------------
 """
-myMeddPiccDoctor.py - the window: choose the analysis and its Excel files, check them, start, follow, stop.
+myMeddPiccDoctor.py - the window: choose the analysis, its Excel files and its AI models, check them, start, follow, stop.
 
-    python myMeddPiccDoctor.py [--home <folder>]
+    python myMeddPiccDoctor.py [--home <folder>] [--main-provider, --main-model, --main-reasoning, --metric-provider,
+                               --metric-model, --metric-reasoning <value>]
 
 About… shows where each environment variable comes from, never its value. The analysis is done by checkOpportunities / checkAccountPlan, started as a separate program with -p <home>/last_run.properties:
-config.properties with the files chosen here (config.properties itself is never changed). The files chosen are
-remembered in <home>/window.ini.
+config.properties with the files and the models chosen here (config.properties itself is never changed). The choices are
+remembered in <home>/window.ini, for each analysis. Models given on the command line are for that start only.
 """
 import codecs
 import html
@@ -37,6 +38,12 @@ RUN_FILE_NAME: str    = "last_run.properties"
 WINDOW_FILE_NAME: str = "window.ini"
 EXCEL_FILTER: str     = "Excel files (*.xlsx *.xlsm);;All files (*)"
 MAX_LOG_LINES: int    = 20000
+
+# the two models of an analysis: the start of their settings (ai_access.MAIN, METRIC), their name, what they do
+MODEL_USES: tuple[tuple[str, str, str], ...] = (
+    ("AI_MAIN", "Assessment", "One large request for each item: the scores and the comments of the report"),
+    ("AI_METRIC", "Yes/No questions", "The small requests before the assessment, for each part of the data"))
+MODEL_SETTINGS: tuple[str, ...] = ("PROVIDER", "MODEL", "REASONING")        # the order of rom_const.ai_settings()
 
 OK: str    = "ok"           # the kinds of message with a colour
 ERROR: str = "error"
@@ -124,8 +131,10 @@ class DoctorWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         import rom_const                # after app_home.start(): it reads the settings when imported
+        import ai_models_gui
         import source_files
         self._settings = rom_const
+        self._ai_gui = ai_models_gui
         self._sources = source_files
         self._memory = QSettings(os.path.join(app_home.home_directory(), WINDOW_FILE_NAME), QSettings.Format.IniFormat)
         self._analysis = source_files.OPPORTUNITIES
@@ -134,6 +143,9 @@ class DoctorWindow(QMainWindow):
         self._checks: set[FilesCheck] = set()
         self._check_number: int = 0         # only the answer of the last check counts
         self._start_when_checked: bool = False
+        self._models: "dict[str, dict[str, list[str]]] | None" = None       # ai_access.usable_models(), None = being read
+        self._models_error: str = ""
+        self._session_models: dict[tuple[str, str], tuple[str, str, str]] = {}      # (section, use) -> chosen in this window
         self._process: "QProcess | None" = None
         self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
         self._pending_text: str = ""        # the line being written by the program
@@ -152,6 +164,7 @@ class DoctorWindow(QMainWindow):
             if analysis.section == remembered:
                 self._analysis = analysis
         self._show_analysis()
+        self._read_models(False)
 
     # --- the content of the window ------------------------------------------------------------------------------------
 
@@ -168,7 +181,7 @@ class DoctorWindow(QMainWindow):
             choice.addWidget(button)
         choice.addStretch(1)
         self._defaults_button = QPushButton("&Defaults")
-        self._defaults_button.setToolTip("Back to the files and the folder of config.properties")
+        self._defaults_button.setToolTip("Back to the files, the folder and the models of config.properties")
         self._defaults_button.clicked.connect(self._restore_defaults)
         choice.addWidget(self._defaults_button)
         about_button = QPushButton("&About…")
@@ -181,6 +194,32 @@ class DoctorWindow(QMainWindow):
         self._files_panel = QWidget()
         self._files_layout.addWidget(self._files_panel)
 
+        self._models_box = QGroupBox("AI models")
+        models_layout = QGridLayout(self._models_box)
+        self._model_choices: dict = {}      # use -> ai_models_gui.ModelChoice
+        for row, (use, name, tip) in enumerate(MODEL_USES):
+            model_choice = self._ai_gui.ModelChoice(self, name)
+            model_choice.changed.connect(self._remember_models)
+            label = QLabel(name)
+            label.setToolTip(tip)
+            label.setBuddy(model_choice.provider)
+            for column, widget in enumerate((label, model_choice.provider, model_choice.model, model_choice.effort)):
+                models_layout.addWidget(widget, row, column)
+            self._model_choices[use] = model_choice
+        models_layout.setColumnStretch(2, 1)
+        self._providers_button = QPushButton("&Providers and models…")
+        self._providers_button.setToolTip("Turn providers (Azure, Claude, OpenAI, Ollama…) and their models on or off, add "
+                                          "others, test them")
+        self._providers_button.clicked.connect(self._show_providers)
+        self._refresh_button = QPushButton("&Refresh")
+        self._refresh_button.setToolTip("Look again for the models that can be used, for example after starting Ollama")
+        self._refresh_button.clicked.connect(lambda: self._read_models(True))
+        models_layout.addWidget(self._providers_button, 0, 4)
+        models_layout.addWidget(self._refresh_button, 1, 4)
+        self._models_state = QLabel("")
+        self._models_state.setWordWrap(True)
+        models_layout.addWidget(self._models_state, len(MODEL_USES), 1, 1, 4)
+
         self._report_box = QGroupBox("Reports folder")
         report_layout = QGridLayout(self._report_box)
         self._report_field = QLineEdit()
@@ -189,8 +228,9 @@ class DoctorWindow(QMainWindow):
         self._report_browse.clicked.connect(self._browse_report_folder)
         self._report_open = QPushButton("&Open folder")
         self._report_open.clicked.connect(self._open_report_folder)
-        note = QLabel("An item that already has a result in this folder is not analysed again, even when its data has "
-                      "changed. To analyse a new export from the start, choose a new folder.")
+        note = QLabel("An item that already has a result of the same assessment model in this folder is not analysed again, "
+                      "even when its data or the model of the questions has changed. To analyse from the start, choose a "
+                      "new folder.")
         note.setWordWrap(True)
         report_layout.addWidget(self._report_field, 0, 0)
         report_layout.addWidget(self._report_browse, 0, 1)
@@ -232,6 +272,7 @@ class DoctorWindow(QMainWindow):
         layout = QVBoxLayout(content)
         layout.addLayout(choice)
         layout.addWidget(self._files_box)
+        layout.addWidget(self._models_box)
         layout.addWidget(self._report_box)
         layout.addLayout(actions)
         layout.addWidget(self._state)
@@ -267,6 +308,9 @@ class DoctorWindow(QMainWindow):
             self._path_fields[source.setting] = field
             self._status_labels[source.setting] = status
         self._report_field.setText(self._path_of(self._analysis.report_folder_setting))
+        for use, model_choice in self._model_choices.items():
+            model_choice.set_choice(self._models_of(use))
+        self._show_models_state()
         self._check()
 
     # --- the choices --------------------------------------------------------------------------------------------------
@@ -302,6 +346,8 @@ class DoctorWindow(QMainWindow):
 
     def _restore_defaults(self) -> None:
         self._memory.remove(self._analysis.section)
+        for use in self._model_choices:
+            self._session_models.pop((self._analysis.section, use), None)
         self._show_analysis()
 
     def _path_edited(self, setting: str) -> None:
@@ -334,6 +380,83 @@ class DoctorWindow(QMainWindow):
             QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
         else:
             self._show_state(f"The folder does not exist yet: {folder}", ERROR)
+
+    # --- the AI models ------------------------------------------------------------------------------------------------
+
+    def _models_of(self, use: str) -> tuple[str, str, str]:
+        """ (provider, model, reasoning effort) of the analysis: chosen in this window, else given on the command line,
+        else chosen the last time, else the ones of config.properties """
+        result: tuple[str, str, str] = self._settings.ai_settings(self._analysis.section, use)
+        remembered: list[str] = []
+        for setting in MODEL_SETTINGS:
+            remembered.append(str(self._memory.value(f"{self._analysis.section}/{use}_{setting}", "")))
+        if (self._analysis.section, use) in self._session_models:
+            result = self._session_models[(self._analysis.section, use)]
+        elif all(remembered) and not self._settings.has_ai_option(use):
+            result = (remembered[0], remembered[1], remembered[2])
+        return result
+
+    def _remember_models(self) -> None:
+        """ the three settings of a model go together: all remembered, or none when they are the ones of
+        config.properties. With an option of the command line the choice is for this window only """
+        for use, model_choice in self._model_choices.items():
+            chosen = model_choice.choice()
+            if chosen != self._models_of(use):
+                self._session_models[(self._analysis.section, use)] = chosen
+                if not self._settings.has_ai_option(use):
+                    is_default: bool = chosen == self._settings.ai_settings(self._analysis.section, use)
+                    for setting, value in zip(MODEL_SETTINGS, chosen):
+                        key = f"{self._analysis.section}/{use}_{setting}"
+                        if is_default:
+                            self._memory.remove(key)
+                        else:
+                            self._memory.setValue(key, value)
+        self._show_models_state()
+
+    def _read_models(self, ask_again: bool) -> None:
+        """ reads the models that can be used, away from the window: an Ollama server may take seconds to answer """
+        import ai_access
+        self._models = None
+        self._show_models()
+        reading = self._ai_gui.Behind(self, ai_access.usable_models, ask_again)
+        reading.done.connect(self._models_read)
+        reading.start()
+
+    def _models_read(self, models: "dict[str, dict[str, list[str]]] | None", problem: str) -> None:
+        self._models = models or {}
+        self._models_error = problem
+        self._show_models()
+
+    def _show_models(self) -> None:
+        for model_choice in self._model_choices.values():
+            model_choice.set_models(self._models)
+        self._providers_button.setEnabled(self._models is not None)     # one reader of the models files at a time
+        self._refresh_button.setEnabled(self._models is not None)
+        self._show_models_state()
+
+    def _show_models_state(self) -> None:
+        """ only told: the program checks the models itself, before it asks anything """
+        problems: list[str] = []
+        for model_choice in self._model_choices.values():
+            problem: str = model_choice.problem()
+            if problem and problem not in problems:
+                problems.append(problem)
+        if self._models is None:
+            text, kind = "Looking for the models that can be used…", ""
+        elif self._models_error:
+            text, kind = f"✗ The models were not read: {self._models_error}", ERROR
+        elif problems:
+            text, kind = (f"✗ {'; '.join(problems)}: choose another model, or see its state in Providers and models…", ERROR)
+        else:
+            text, kind = "✓ Both models can be used", OK
+        self._models_state.setStyleSheet(message_style(kind))
+        self._models_state.setText(text)
+
+    def _show_providers(self) -> None:
+        dialog = self._ai_gui.ProvidersDialog(self, self._model_choices[MODEL_USES[0][0]].choice()[0])
+        dialog.exec()
+        dialog.deleteLater()
+        self._read_models(False)
 
     def _show_state(self, text: str, kind: str = "") -> None:
         self._state.setStyleSheet(message_style(kind))
@@ -389,7 +512,8 @@ class DoctorWindow(QMainWindow):
 
     def _enable_choices(self, enabled: bool) -> None:
         """ nothing can be chosen while a program runs """
-        widgets = [self._files_box, self._report_field, self._report_browse, self._defaults_button, self._start_button]
+        widgets = [self._files_box, self._models_box, self._report_field, self._report_browse, self._defaults_button,
+                   self._start_button]
         for widget in widgets + list(self._analysis_buttons.values()):
             widget.setEnabled(enabled)
 
@@ -406,11 +530,15 @@ class DoctorWindow(QMainWindow):
         paths: dict[str, str] = {self._analysis.report_folder_setting: self._report_field.text()}
         for setting, field in self._path_fields.items():
             paths[setting] = field.text()
+        models: dict[str, str] = {}
+        for use, model_choice in self._model_choices.items():
+            for setting, value in zip(MODEL_SETTINGS, model_choice.choice()):
+                models[f"{use}_{setting}"] = value
         run_file = os.path.join(app_home.home_directory(), RUN_FILE_NAME)
         problem: str = ""
         try:
             self._remove_stop_file()
-            self._sources.write_run_settings(app_home.config_file(), run_file, self._analysis, paths)
+            self._sources.write_run_settings(app_home.config_file(), run_file, self._analysis, paths, models)
         except (OSError, UnicodeError) as e:
             problem = f"{run_file} not written ({type(e).__name__}: {e})"
         if problem:
@@ -597,7 +725,12 @@ def main() -> int:
     if error:           # told in a window: there may be no console
         QMessageBox.critical(None, app_home.APP_NAME, error)
     else:
+        if sys.stdout is None:          # the distribution has no console: the AI library writes and flushes its messages
+            sys.stdout = open(os.devnull, "w", encoding="utf-8")       # pylint: disable=consider-using-with
         app_home.start()
+        import rom_const                # after start(): it reads the settings when imported
+        for option in rom_const.AI_OPTIONS:
+            rom_const.set_ai_option(option, app_home.argument(option))
         window = DoctorWindow()
         window.show()
         result = app.exec()

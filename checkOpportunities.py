@@ -2,7 +2,7 @@
 # File:          checkOpportunities.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo, Thomas Lepatre
-# Version:       2.0.17
+# Version:       2.1.20
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
@@ -435,6 +435,15 @@ def showHelp() -> None:
         --stop-file <file>          Stop before the next item when this file exists.
         --env                       Show where each environment variable comes from, never its value.
 
+    The AI models (default: the AI_MAIN_* and AI_METRIC_* settings of the properties file):
+        --main-provider <name>      Provider of the assessment: azure, claude, claude-azure, openai, ollama...
+        --main-model <name>         Its model.
+        --main-reasoning <effort>   none, low, medium, high, xhigh or max.
+        --metric-provider <name>    The same for the model of the Yes/No questions.
+        --metric-model <name>
+        --metric-reasoning <effort>
+        --list-models               List the models that can be used now.
+
     """)
     return
 
@@ -448,7 +457,9 @@ argumentList: list[str] = sys.argv[1:]
 # Options
 options = "hp:"
 # Long options
-long_options: list[str] = ["help", "properties=", "home=", "stop-file=", "env"]
+long_options: list[str] = ["help", "properties=", "home=", "stop-file=", "env", "list-models"]
+for ai_option in rc.AI_OPTIONS:
+    long_options.append(ai_option.removeprefix("--") + "=")
 
 
 try:
@@ -464,6 +475,11 @@ try:
         elif currentArgument == "--env":
             app_home.print_env_report()
             sys.exit(0)
+        elif currentArgument == "--list-models":
+            ai_access.print_models()
+            sys.exit(0)
+        elif currentArgument in rc.AI_OPTIONS:
+            rc.set_ai_option(currentArgument, currentValue)
         elif currentArgument in ("--home", "--stop-file"):
             pass        # read by app_home
         elif currentArgument in ("-p", "--properties"):

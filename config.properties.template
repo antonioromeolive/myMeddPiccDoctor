@@ -27,6 +27,7 @@ OPPORTUNITIES_WITHAIERRORS = OpportunitiesWithAIERRORS.csv
 # of its file models/<provider>.models.ini in the home folder, where the model
 # must have "enabled = true". Reasoning effort: none, low, medium, high, xhigh,
 # max (the ones the model accepts).
+# The window and the options --main-model, --metric-model... can choose others.
 AI_MAIN_PROVIDER = azure
 AI_MAIN_MODEL = gpt-6.2-sol
 AI_MAIN_REASONING = high
@@ -73,6 +74,7 @@ ACCOUNT_WITHAIERRORS_FILEPATH = AccountPlanWithAIERRORS.csv
 # of its file models/<provider>.models.ini in the home folder, where the model
 # must have "enabled = true". Reasoning effort: none, low, medium, high, xhigh,
 # max (the ones the model accepts).
+# The window and the options --main-model, --metric-model... can choose others.
 AI_MAIN_PROVIDER = azure
 AI_MAIN_MODEL = gpt-6.2-sol
 AI_MAIN_REASONING = high

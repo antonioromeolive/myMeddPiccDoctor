@@ -2,7 +2,7 @@
 # File:          app_home.py
 # Project:       myMeddPiccDoctor
 # Author:        Antonio Romeo
-# Version:       2.0.17
+# Version:       2.1.20
 # Last modified: 2026-12-27
 # Copyright (c) 2026 Antonio Romeo
 # License:       MIT - see LICENSE in the project root
@@ -65,26 +65,26 @@ _env_file_names: set[str] = set()       # the variables whose value comes from t
 
 # --- where the home is -------------------------------------------------------------------------------------------------
 
-def _argument(option: str) -> str:
+def argument(option: str) -> str:
     """ the value of <option> <value> / <option>=<value> in the command line, "" without it """
     result: str = ""
-    for i, argument in enumerate(sys.argv):
-        if argument == option and i + 1 < len(sys.argv):
+    for i, written in enumerate(sys.argv):
+        if written == option and i + 1 < len(sys.argv):
             result = sys.argv[i + 1]
-        elif argument.startswith(option + "="):
-            result = argument.split("=", 1)[1]
+        elif written.startswith(option + "="):
+            result = written.split("=", 1)[1]
     return result
 
 
 def _home_argument() -> str:
     """ the folder of --home, "" without it """
-    result: str = _argument("--home")
+    result: str = argument("--home")
     return result
 
 
 def stop_requested() -> bool:
     """ the file of --stop-file exists: the window (myMeddPiccDoctor.py) asks to stop before the next item """
-    stop_file: str = _argument("--stop-file")
+    stop_file: str = argument("--stop-file")
     result: bool = stop_file != "" and os.path.exists(stop_file)
     return result
 
@@ -226,6 +226,13 @@ def env_source(name: str) -> str:
     return result
 
 
+def env_state(name: str) -> str:
+    """ where the value of a variable comes from, as shown to the user; never the value """
+    texts: dict[str, str] = {"file": f"set ({ENV_FILE_NAME})", "system": "set (system)", "": "N/A"}
+    result: str = texts[env_source(name)]
+    return result
+
+
 def env_variables_in_use() -> list[str]:
     """ the names read by the models files of the home folder ($NAME values) """
     names: set[str] = set()
@@ -247,10 +254,9 @@ def env_report() -> list[tuple[str, str]]:
     names += env_variables_in_use()
     if not IS_DISTRIBUTION:         # a distribution is not built
         names += [vscode_deploy.ZIP_DIR_ENV_VAR, vscode_deploy.INSTALL_DIR_ENV_VAR]
-    texts: dict[str, str] = {"file": f"set ({ENV_FILE_NAME})", "system": "set (system)", "": "N/A"}
     result: list[tuple[str, str]] = []
     for name in names:
-        result.append((name, texts[env_source(name)]))
+        result.append((name, env_state(name)))
     return result
 
 
