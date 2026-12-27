@@ -2,8 +2,8 @@
 # File:          vscode_deploy.py
 # Project:       myLocalChat
 # Author:        Antonio Romeo
-# Version:       2.0.76
-# Last modified: 2026-11-07
+# Version:       2.0.17
+# Last modified: 2026-12-27
 # Copyright (c) 2024-2026 Antonio Romeo
 # License:       MIT - see LICENSE.TXT in the project root
 # SPDX-License-Identifier: MIT
@@ -122,14 +122,28 @@ def zip_name_of(archive: str, name: str, label: str) -> str:
     return result
 
 
+def zips_of_version(folder: str, name: str, version: str) -> list[str]:
+    """ the zips of exactly that version: named for it, and with its number in their version file (by the name alone
+    the -*.zip of 0.1.52 also finds 0.1.52-dev-windows-x64.zip, another version); a zip that cannot be read is not one """
+    result: list[str] = []
+    if version:
+        start = os.path.join(glob.escape(folder), glob.escape(f"{name}-{version}"))
+        for path in glob.glob(start + "-*.zip") + glob.glob(start + ".zip"):
+            try:
+                if archive_version(path, name) == version:
+                    result.append(path)
+            except (OSError, UnicodeError, zipfile.BadZipFile) as e:
+                print(f"{path} is not used as the zip of version {version}: it cannot be read ({type(e).__name__})")
+    return result
+
+
 def keep_previous(archive: str, previous: str, folder: str, name: str) -> bool:
     """ the version in the replaced folder is in the folder of the zips: a zip with its version number, or one is made
     (top folder = the name of the project, as a zip of a build) in a temporary folder and copied there. A folder with no
     file holds no version. False when it could not be kept: the replaced folder must stay """
     version = installed_version(previous)
     label = version or time.strftime("%Y%m%d-%H%M")
-    start = os.path.join(glob.escape(folder), glob.escape(f"{name}-{version}"))
-    found: list[str] = (glob.glob(start + "-*.zip") + glob.glob(start + ".zip")) if version else []
+    found = zips_of_version(folder, name, version)
     result: bool = True
     if not found and has_files(previous):
         temporary = tempfile.mkdtemp()

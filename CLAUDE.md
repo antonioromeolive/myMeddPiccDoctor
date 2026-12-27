@@ -31,6 +31,16 @@ pylint <file>.py
 
 `requirements.txt` is pinned. The two `check*.py` entry points are **not guarded**: importing them runs the whole pipeline (see below).
 
+## Versioning, build and installation
+
+The same mechanism as the other local projects (myLocalChat, myCalibreTools). When it changes there, bring it here; never invent another one.
+
+- **Version**: `version.txt` (`major.minor.<commits>`), and the `File` / `Version` / `Last modified` header lines of the committed `.py` files, are written by `.githooks/pre-commit`. Never edit them by hand (only `major.minor`). Every new `.py` file starts with the standard header (copy it from another file). `app_home.program_version()` is the only reader: no version constant in the code.
+- **Hook**: `core.hooksPath` of the clone, `.githooks` or the owner's private guard, which refuses protected files (`.gitignore`, `.githooks/`, `.vscode/`) and private-looking ones, then runs `.githooks/pre-commit`. When it refuses, check the change and report it to the user before using its `ALLOW_...` variable. Never `--no-verify`.
+- **Order**: tests, commit, then `python build_dist.py`: a build of uncommitted code would carry the number of another version. It makes the zip, copies it to `MY_VSCODE_ZIP_DIR/myMeddPiccDoctor` and installs it in `MY_VSCODE_INSTALL_DIR/myMeddPiccDoctor`. `--no-deploy` only for a trial.
+- **`vscode_deploy.py`** is a copy, the same file in every project: change it there, then copy it here (now the one of myCalibreTools, the newest).
+- **`dist_files/`**: what the user of the zip gets beside the programs, as in myCalibreTools.
+
 ## Home folder and environment variables
 
 Everything the programs read or write is in the home folder: `--home`, else `MYMEDDPICCDOCTOR_HOME`, else `~/.myMeddPiccDoctor` (`app_home.py`). It holds `myMeddPiccDoctor.env`, `config.properties`, `models/*.models.ini`, `sources/`, `reports/` and `logs/`. Entry points call `app_home.start()` **before** importing `rom_const`, which reads the settings at import.

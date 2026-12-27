@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          myMeddPiccDoctor.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """
 myMeddPiccDoctor.py - the window: choose the analysis and its Excel files, check them, start, follow, stop.
 

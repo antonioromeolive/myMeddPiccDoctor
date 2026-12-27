@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          update_romlib.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """
 update_romlib.py - copies romlib (the reusable packages of myLocalChat) into this project.
 

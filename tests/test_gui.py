@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          test_gui.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """The window and the check of the Excel files, in a temp home, without a screen and with the AI replaced (see
 test_home_and_ai.py)."""
 import re

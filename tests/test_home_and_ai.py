@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          test_home_and_ai.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """The home folder, its variables file, the settings and the access to the AI. Every test starts a new Python in a temp
 home, with an explicit list of made-up variables: the real home and the real keys are never read. No request is sent."""
 import json

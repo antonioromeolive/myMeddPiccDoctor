@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          ai_access.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """
 ai_access.py - how the programs ask the AI: the model named in config.properties (romlib.aimodel), one question, one
 answer. The tokens and the cost of every call of the run are in session_tokens() and session_cost().

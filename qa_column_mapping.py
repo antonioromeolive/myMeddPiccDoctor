@@ -1,3 +1,13 @@
+# ------------------------------------------------------------------------------
+# File:          qa_column_mapping.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """
 Mapping between stable CSV column IDs and full Q&A question texts.
 

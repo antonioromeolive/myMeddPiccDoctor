@@ -662,9 +662,9 @@ It creates `dist/myMeddPiccDoctor` and its zip, the file to give to others: it r
 
 The zip never holds your home folder: no key, no settings, no reports. The icon is drawn by `app_icon.py`; after a change run `python app_icon.py`.
 
-Without `--no-deploy` it also copies the zip to `MY_VSCODE_ZIP_DIR/myMeddPiccDoctor` and installs the build in `MY_VSCODE_INSTALL_DIR/myMeddPiccDoctor`; a variable that is not set skips its step.
+Without `--no-deploy` it also copies the zip to `MY_VSCODE_ZIP_DIR/myMeddPiccDoctor` and installs the build in `MY_VSCODE_INSTALL_DIR/myMeddPiccDoctor`; a variable that is not set skips its step. The version installed before is kept as a zip beside the others; while a program is running from that folder nothing is installed: close it and build again.
 
-**Version**: `version.txt`, updated by the pre-commit hook. Enable it once per clone with `git config core.hooksPath .githooks`.
+**Version**: `<major>.<minor>.<commits before this one>`, as in myLocalChat. At every commit `.githooks/pre-commit` writes `version.txt` and the `Version` / `Last modified` lines of the headers of the changed `.py` files: never edit them by hand, only `major.minor` in `version.txt`. Enable it once per clone with `git config core.hooksPath .githooks`. The programs, the exe details and the name of the zip all read `version.txt`: **commit first, then build**, so that each version is one commit. A tag like `v2.1.0_name` adds `name` to the name of the zip.
 
 **romlib** is a copy of the packages of the myLocalChat project. Change them there, commit, then run `python update_romlib.py [folder of myLocalChat]` (default `../myLocalChat`). `romlib/SOURCE.txt` records the commit copied.
 

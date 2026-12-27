@@ -1,9 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# Version: 1.0
-# Date:    2026-03-14
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          checkOpportunities_PROMPT.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 system_prompt_v1: str = """
 You are Antonio Romeo, a renowned expert in **MEDDPICC methodology and solution capabilities across Financial Planning, Supply Chain, Workforce Planning, Sales & Performance Planning, and Territory & Quota management**.
 

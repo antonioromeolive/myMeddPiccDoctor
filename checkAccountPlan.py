@@ -1,11 +1,14 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Authors:  Antonio Romeo, Thomas Lepatre
-# Version: 1.0
-# Date:    2026-03-14
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          checkAccountPlan.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo, Thomas Lepatre
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 PROGRAM_NAME = "checkAccountPlan.py"
-PROGRAM_VERSION = "2.0"
 PROGRAM_AUTHOR  = "Antonio Romeo"
 #script to go trough a list of accounts and account plan information and check if everything is correct, assigning quality values.
 import os
@@ -20,6 +23,7 @@ if sys.platform == "win32":
 import pandas as pd
 import app_home
 app_home.start()      # before rom_const, which reads the settings of the home folder when imported
+PROGRAM_VERSION = app_home.program_version()      # version.txt, written by the pre-commit hook
 import ai_access
 import rom_util as ru
 import rom_const as rc

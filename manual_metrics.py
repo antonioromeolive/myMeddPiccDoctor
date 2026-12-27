@@ -1,9 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo, , Thomas Lepatre
-# Version: 1.0
-# Date:    2026-03-14
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          manual_metrics.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo, Thomas Lepatre
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 from datetime import date
 from account_classes import StrategicPriority, Initiative, Partner, Account, Action
 from ai_access import ask_metric

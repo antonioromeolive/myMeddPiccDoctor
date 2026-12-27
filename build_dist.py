@@ -1,7 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          build_dist.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 """
 build_dist.py - builds the distribution: a folder that runs without Python, and its zip file (same method as myLocalChat).
 
@@ -58,14 +64,16 @@ def fetch_tiktoken_encodings() -> None:
 
 def dist_version() -> str:
     """ the version of version.txt and the name of its label (the latest git tag without its version number), as a part
-    of a file name: 2.0.46-using_ini for the tag v2.0.31_using_ini, 2.0.46 for a tag that is only a version """
+    of a file name: 2.0.46-using_ini for the tag v2.0.31_using_ini, 2.0.46 for a tag that is only a version or that is
+    not of a version (stable-pre-jsonschema) """
     values = {}
     with open(VERSION_FILE, encoding="utf-8") as version_file:
         for line in version_file:
             if "=" in line:
                 key, value = line.strip().split("=", 1)
                 values[key] = value
-    name = re.sub(r"^v?[0-9.]+[_-]?", "", values.get("label", ""))
+    label = re.fullmatch(r"v?[0-9][0-9.]*[_-]?(.*)", values.get("label", ""))
+    name = label.group(1) if label else ""
     version = values.get("version", "0.0.0")
     if name:
         version = f"{version}-{name}"

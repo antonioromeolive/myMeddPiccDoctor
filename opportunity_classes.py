@@ -1,9 +1,13 @@
-# ---------------------------------------------------------------------------
-# MIT License - Copyright (c) 2026 Antonio Romeo
-# Author:  Antonio Romeo
-# Version: 1.0
-# Date:    2026-03-14
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# File:          opportunity_classes.py
+# Project:       myMeddPiccDoctor
+# Author:        Antonio Romeo
+# Version:       2.0.17
+# Last modified: 2026-12-27
+# Copyright (c) 2026 Antonio Romeo
+# License:       MIT - see LICENSE in the project root
+# SPDX-License-Identifier: MIT
+# ------------------------------------------------------------------------------
 from data_utils import null_data_cleaner, null_bool_cleaner, format_text_field, format_text_field_advanced
 
 
